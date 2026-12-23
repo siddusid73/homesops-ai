@@ -1419,6 +1419,10 @@ $('settings-form').addEventListener('submit', (e) => {
 async function init() {
   buildLanguagePickers();
   applyLanguageUI(activeLang, false);
+  const health = await fetch('/api/health').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (health?.defaultEngine && health.defaultEngine !== 'local') {
+    llmConfig.provider = health.defaultEngine;
+  }
   updateEnginePill();
   $('dispatch-input').value = REGIONAL_PRESETS[activeLang] || PRESETS.hinglish;
   appState = await api('/api/state');
