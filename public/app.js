@@ -241,21 +241,6 @@ function renderAll() {
   $('badge-schedule').textContent = String(appState.schedule.length);
   $('badge-traces').textContent = String(appState.traces.length);
 
-  const activeVisits = appState.schedule.filter((s) => s.status !== 'completed').length;
-  const availWorkers = appState.professionals.filter((p) => p.available).length;
-  const escalatedCnt = appState.schedule.filter((s) => s.status === 'escalated').length;
-  const rc = appState.rateCard;
-  if ($('gl-visits')) {
-    $('gl-visits').textContent = String(activeVisits);
-    $('gl-visits-sub').textContent = escalatedCnt > 0 ? `${escalatedCnt} safety alert(s)` : `${appState.schedule.length} total booked`;
-    $('gl-workers').textContent = `${availWorkers}/${appState.professionals.length}`;
-    $('gl-workers-sub').textContent = `${appState.pendingWorkers?.length ? `${appState.pendingWorkers.length} pending approval · ` : ''}15 languages`;
-    if (rc) {
-      $('gl-tier').textContent = rc.tierLabel.replace(' City', '');
-      $('gl-tier-sub').textContent = `${rc.multiplier}× fixed task rate`;
-    }
-    $('gl-safety-sub').textContent = appState.traces.length ? `${appState.traces.length} runs audited` : 'Fraud + Hazard shield';
-  }
   renderRateCard();
   syncManualBookingWorkers();
   renderNotificationsBadge();

@@ -245,43 +245,6 @@ code {
   border-radius: 999px;
 }
 
-/* Flat Architectural Summary Strip (no heavy nested boxes) */
-.glance-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  margin-bottom: 20px;
-  overflow: hidden;
-}
-
-.glance-card {
-  padding: 14px 18px;
-  border-right: 1px solid var(--border);
-}
-.glance-card:last-child { border-right: none; }
-
-.glance-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
-}
-.glance-val {
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  margin-top: 2px;
-}
-.glance-ok { color: var(--accent); }
-.glance-sub {
-  font-size: 12px;
-  color: var(--subtle);
-  margin-top: 1px;
-}
-
 /* Panels */
 .panel { display: none; }
 .panel.active { display: block; animation: fadeIn 0.14s ease-out; }
@@ -858,9 +821,6 @@ textarea {
 @media (max-width: 960px) {
   .grid-2col { grid-template-columns: 1fr; }
   .manual-book-grid { grid-template-columns: 1fr 1fr; }
-  .glance-grid { grid-template-columns: repeat(2, 1fr); }
-  .glance-card:nth-child(2) { border-right: none; }
-  .glance-card:nth-child(1), .glance-card:nth-child(2) { border-bottom: 1px solid var(--border); }
   .eval-kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .kpi-card:nth-child(2) { border-right: none; }
   .kpi-card:nth-child(1), .kpi-card:nth-child(2) { border-bottom: 1px solid var(--border); }
