@@ -19,6 +19,19 @@ const EVAL_PATH = join(DATA_DIR, 'eval-dataset.json');
 function ensureSecurityCollections(state: AppState): AppState {
   if (!state.notifications) state.notifications = [];
   if (!state.payments) state.payments = [];
+  if (!state.customerAccounts) {
+    state.customerAccounts = [
+      {
+        id: 'cust-demo',
+        name: 'Demo Household',
+        email: 'demo@homeops.local',
+        phoneMasked: '+91 ••••• 9001',
+        passwordHash: hashPassword('homeops-demo'),
+        preferredLanguage: state.preferredLanguage ?? 'en',
+        createdAt: new Date().toISOString(),
+      },
+    ];
+  }
   if (!state.workerAccounts || state.workerAccounts.length === 0) {
     // Seed realistic encrypted worker payout accounts (demo password: "homeops-demo")
     const demoPassHash = hashPassword('homeops-demo');
@@ -111,5 +124,6 @@ export function sanitizePublicState(state: AppState) {
       upiMasked: w.upiMasked,
       ifscMasked: w.ifscMasked,
     })),
+    registeredCustomerCount: (state.customerAccounts ?? []).length,
   };
 }

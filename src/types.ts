@@ -103,6 +103,16 @@ export interface ScoreBreakdown {
   total: number;
 }
 
+export interface CustomerAccount {
+  id: string;
+  name: string;
+  email: string;
+  phoneMasked: string;
+  passwordHash: string; // scrypt salt:hash (never returned in API responses!)
+  preferredLanguage: LanguageCode;
+  createdAt: string;
+}
+
 export interface WorkerAccount {
   proId: string;
   email: string;
@@ -143,6 +153,7 @@ export interface AppNotification {
 
 export interface ScheduledTask {
   taskId: string;
+  customerId?: string | null;
   title: string;
   category: TaskCategory;
   urgency: TaskUrgency;
@@ -244,6 +255,7 @@ export interface AppState {
   schedule: ScheduledTask[];
   traces: PipelineResult[];
   workerAccounts?: WorkerAccount[];
+  customerAccounts?: CustomerAccount[];
   payments?: PaymentRecord[];
   notifications?: AppNotification[];
 }

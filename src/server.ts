@@ -28,6 +28,7 @@ import {
   encryptSensitive,
   generateSecureOtp,
   generateSessionToken,
+  hashPassword,
   maskAccountNumber,
   maskUpiId,
   verifyPassword,
@@ -40,8 +41,9 @@ const MAX_BODY_BYTES = 1_000_000;
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 const PLATFORM_FEE_RATE = 0.1;
 
-// In-memory worker sessions (production equivalent: Redis session store)
+// In-memory sessions (production equivalent: Redis session store)
 const workerSessions = new Map<string, { proId: string; expiresAt: number }>();
+const customerSessions = new Map<string, { customerId: string; expiresAt: number }>();
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -87,6 +89,36 @@ function getAuthenticatedProId(req: IncomingMessage): string | null {
     return null;
   }
   return session.proId;
+}
+
+function getAuthenticatedCustomerId(req: IncomingMessage): string | null {
+  const cookies = parseCookies(req);
+  const token = cookies.homeops_customer_session;
+  if (!token) return null;
+  const session = customerSessions.get(token);
+  if (!session || Date.now() > session.expiresAt) {
+    customerSessions.delete(token);
+    return null;
+  }
+  return session.customerId;
+}
+
+function buildCustomerProfile(state: AppState, customerId: string) {
+  const acct = state.customerAccounts?.find((c) => c.id === customerId);
+  if (!acct) return null;
+  const myBookings = state.schedule.filter((s) => s.customerId === customerId);
+  const myTaskIds = new Set(myBookings.map((b) => b.taskId));
+  const myPayments = (state.payments ?? []).filter((p) => myTaskIds.has(p.taskId));
+  return {
+    id: acct.id,
+    name: acct.name,
+    email: acct.email,
+    phoneMasked: acct.phoneMasked,
+    preferredLanguage: acct.preferredLanguage,
+    bookingsCount: myBookings.length,
+    totalPaidInr: myPayments.reduce((sum, p) => sum + p.grossAmountInr, 0),
+    createdAt: acct.createdAt,
+  };
 }
 
 function readJSONBody<T>(req: IncomingMessage): Promise<T> {
@@ -228,6 +260,161 @@ const server = createServer(async (req, res) => {
 
     if (method === 'POST' && pathname === '/api/reset') {
       return sendJSON(res, 200, sanitizePublicState(resetState()));
+    }
+
+    // Customer Sign-Up / Login / Logout (salted scrypt + HttpOnly SameSite=Strict cookie)
+    if (method === 'POST' && pathname === '/api/customer/signup') {
+      const body = await readJSONBody<{
+        name?: string;
+        email?: string;
+        phone?: string;
+        password?: string;
+        preferredLanguage?: LanguageCode;
+      }>(req);
+      const name = (body.name ?? '').trim();
+      const email = (body.email ?? '').trim().toLowerCase();
+      const password = body.password ?? '';
+      if (!name || name.length < 2) return sendJSON(res, 400, { error: 'Please enter your full name.' });
+      if (!email.includes('@') || !email.includes('.')) return sendJSON(res, 400, { error: 'Please enter a valid email address.' });
+      if (password.length < 6) return sendJSON(res, 400, { error: 'Password must be at least 6 characters.' });
+
+      const state = loadState();
+      state.customerAccounts = state.customerAccounts ?? [];
+      if (state.customerAccounts.some((c) => c.email === email)) {
+        return sendJSON(res, 409, { error: 'An account with this email already exists. Please sign in.' });
+      }
+      const digits = (body.phone ?? '').replace(/\D/g, '');
+      const phoneMasked = digits.length >= 4 ? `+91 ••••• ${digits.slice(-4)}` : 'Not added';
+      const customerId = `cust-${randomUUID().slice(0, 8)}`;
+      state.customerAccounts.push({
+        id: customerId,
+        name: name.slice(0, 60),
+        email: email.slice(0, 120),
+        phoneMasked,
+        passwordHash: hashPassword(password),
+        preferredLanguage: body.preferredLanguage ?? state.preferredLanguage ?? 'en',
+        createdAt: new Date().toISOString(),
+      });
+      saveState(state);
+
+      const token = generateSessionToken();
+      customerSessions.set(token, { customerId, expiresAt: Date.now() + SESSION_TTL_MS });
+      return sendJSON(
+        res,
+        201,
+        { customer: buildCustomerProfile(state, customerId), state: sanitizePublicState(state) },
+        { 'Set-Cookie': `homeops_customer_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=7200` },
+      );
+    }
+
+    if (method === 'POST' && pathname === '/api/customer/login') {
+      const body = await readJSONBody<{ email?: string; password?: string }>(req);
+      const email = (body.email ?? '').trim().toLowerCase();
+      const state = loadState();
+      const acct = state.customerAccounts?.find((c) => c.email === email);
+      if (!acct || !body.password || !verifyPassword(body.password, acct.passwordHash)) {
+        return sendJSON(res, 401, { error: 'Invalid email or password.' });
+      }
+      const token = generateSessionToken();
+      customerSessions.set(token, { customerId: acct.id, expiresAt: Date.now() + SESSION_TTL_MS });
+      return sendJSON(
+        res,
+        200,
+        { customer: buildCustomerProfile(state, acct.id), state: sanitizePublicState(state) },
+        { 'Set-Cookie': `homeops_customer_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=7200` },
+      );
+    }
+
+    if (method === 'POST' && pathname === '/api/customer/logout') {
+      const cookies = parseCookies(req);
+      if (cookies.homeops_customer_session) customerSessions.delete(cookies.homeops_customer_session);
+      return sendJSON(
+        res,
+        200,
+        { ok: true },
+        { 'Set-Cookie': 'homeops_customer_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' },
+      );
+    }
+
+    if (method === 'GET' && pathname === '/api/customer/me') {
+      const customerId = getAuthenticatedCustomerId(req);
+      if (!customerId) return sendJSON(res, 401, { error: 'Not signed in.' });
+      const profile = buildCustomerProfile(loadState(), customerId);
+      if (!profile) return sendJSON(res, 404, { error: 'Account not found.' });
+      return sendJSON(res, 200, { customer: profile });
+    }
+
+    // Worker Sign-Up (creates specialist profile + scrypt password + AES-256-GCM encrypted payout record)
+    if (method === 'POST' && pathname === '/api/worker/signup') {
+      const body = await readJSONBody<{
+        name?: string;
+        email?: string;
+        password?: string;
+        role?: string;
+        skills?: TaskCategory[];
+        preferredLanguage?: LanguageCode;
+        languages?: string[];
+        hourlyRateInr?: number;
+        upiId?: string;
+      }>(req);
+
+      const name = (body.name ?? '').trim();
+      const email = (body.email ?? '').trim().toLowerCase();
+      const password = body.password ?? '';
+      const skills = Array.isArray(body.skills) && body.skills.length > 0 ? body.skills : (['cleaning'] as TaskCategory[]);
+      if (!name || name.length < 2) return sendJSON(res, 400, { error: 'Please enter worker full name.' });
+      if (!email.includes('@')) return sendJSON(res, 400, { error: 'Please enter a valid worker email.' });
+      if (password.length < 6) return sendJSON(res, 400, { error: 'Password must be at least 6 characters.' });
+
+      const state = loadState();
+      state.workerAccounts = state.workerAccounts ?? [];
+      if (state.workerAccounts.some((w) => w.email === email)) {
+        return sendJSON(res, 409, { error: 'A worker account with this email already exists.' });
+      }
+
+      const proId = `pro-${randomUUID().slice(0, 6)}`;
+      const prefLang = body.preferredLanguage ?? 'en';
+      const upiId = (body.upiId ?? '').trim() || `${name.toLowerCase().replace(/[^a-z]/g, '').slice(0, 10) || 'worker'}@upi`;
+      const langs = Array.isArray(body.languages) && body.languages.length > 0 ? body.languages : ['English'];
+
+      state.professionals.push({
+        id: proId,
+        name: name.slice(0, 60),
+        role: (body.role ?? 'Verified Home Service Specialist').trim().slice(0, 70),
+        skills,
+        rating: 5.0,
+        completedJobs: 0,
+        shiftStart: '08:00',
+        shiftEnd: '20:00',
+        distanceKm: 1.5,
+        languages: langs,
+        preferredLanguage: prefLang,
+        available: true,
+        phoneMask: '+91 ••••• NEW',
+        hourlyRateInr: Math.max(150, Math.min(1500, Number(body.hourlyRateInr ?? 299))),
+      });
+
+      state.workerAccounts.push({
+        proId,
+        email,
+        passwordHash: hashPassword(password),
+        accountHolder: name.slice(0, 60),
+        ifscMasked: 'Pending',
+        accountMasked: '••••',
+        upiMasked: maskUpiId(upiId),
+        encryptedPayoutBlob: encryptSensitive(JSON.stringify({ accountNumber: '', ifsc: '', upiId })),
+        updatedAt: new Date().toISOString(),
+      });
+      saveState(state);
+
+      const token = generateSessionToken();
+      workerSessions.set(token, { proId, expiresAt: Date.now() + SESSION_TTL_MS });
+      return sendJSON(
+        res,
+        201,
+        { portal: buildWorkerPortalPayload(state, proId), state: sanitizePublicState(state) },
+        { 'Set-Cookie': `homeops_worker_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=7200` },
+      );
     }
 
     // Worker Auth (salted scrypt + HttpOnly SameSite=Strict session cookie)
@@ -491,8 +678,10 @@ const server = createServer(async (req, res) => {
       const llmConfig = resolveRequestLLMConfig(body.llmConfig);
       const result = await runHomeOpsPipeline(message, state, llmConfig, version, body.preferredLanguage ?? state.preferredLanguage);
 
+      const customerId = getAuthenticatedCustomerId(req);
       if (body.commit && result.fraudAction === 'allow') {
-        state.schedule = [...state.schedule, ...result.assignments].sort((a, b) => a.start.localeCompare(b.start));
+        const tagged = result.assignments.map((a) => ({ ...a, customerId: customerId ?? 'cust-demo' }));
+        state.schedule = [...state.schedule, ...tagged].sort((a, b) => a.start.localeCompare(b.start));
       }
       state.traces = [result, ...state.traces].slice(0, 25);
       saveState(state);
@@ -506,7 +695,8 @@ const server = createServer(async (req, res) => {
       if (!run) return sendJSON(res, 404, { error: 'Trace run not found.' });
       if (run.fraudAction !== 'allow') return sendJSON(res, 403, { error: 'Blocked/held requests cannot be committed.' });
       const existingIds = new Set(state.schedule.map((s) => s.taskId));
-      const newOnes = run.assignments.filter((a) => !existingIds.has(a.taskId));
+      const customerId = getAuthenticatedCustomerId(req) ?? 'cust-demo';
+      const newOnes = run.assignments.filter((a) => !existingIds.has(a.taskId)).map((a) => ({ ...a, customerId }));
       state.schedule = [...state.schedule, ...newOnes].sort((a, b) => a.start.localeCompare(b.start));
       saveState(state);
       return sendJSON(res, 200, { added: newOnes.length, state: sanitizePublicState(state) });
@@ -710,6 +900,7 @@ const server = createServer(async (req, res) => {
 
       const scheduledItem = {
         taskId,
+        customerId: getAuthenticatedCustomerId(req) ?? 'cust-demo',
         title,
         category,
         urgency,

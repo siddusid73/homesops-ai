@@ -35,6 +35,7 @@ let recognition = null;
 let isListening = false;
 let pendingCoords = { lat: null, lng: null, source: 'manual' };
 let activeWorkerPortal = null;
+let activeCustomer = null;
 let activeCheckout = null;
 
 // Kept in browser memory only
@@ -1001,6 +1002,142 @@ $('btn-notifications').addEventListener('click', async () => {
 $('btn-close-notif').addEventListener('click', () => $('notif-modal').classList.add('hidden'));
 $('btn-close-pay').addEventListener('click', () => $('pay-modal').classList.add('hidden'));
 
+// Worker Auth Tabs & Sign-Up
+$('w-tab-login').addEventListener('click', () => {
+  $('w-tab-login').classList.add('active');
+  $('w-tab-signup').classList.remove('active');
+  $('worker-login-form').classList.remove('hidden');
+  $('worker-signup-form').classList.add('hidden');
+  $('wl-error').classList.add('hidden');
+});
+$('w-tab-signup').addEventListener('click', () => {
+  $('w-tab-signup').classList.add('active');
+  $('w-tab-login').classList.remove('active');
+  $('worker-signup-form').classList.remove('hidden');
+  $('worker-login-form').classList.add('hidden');
+  $('wl-error').classList.add('hidden');
+});
+
+$('worker-signup-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('wl-error').classList.add('hidden');
+  try {
+    const langs = $('ws-langs').value.split(',').map((s) => s.trim()).filter(Boolean);
+    const data = await api('/api/worker/signup', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: $('ws-name').value.trim(),
+        email: $('ws-email').value.trim(),
+        password: $('ws-pass').value,
+        role: $('ws-role').value.trim(),
+        skills: [$('ws-skill').value],
+        languages: langs.length ? langs : ['English'],
+        preferredLanguage: activeLang,
+        hourlyRateInr: Number($('ws-rate').value || 299),
+        upiId: $('ws-upi').value.trim(),
+      }),
+    });
+    appState = data.state;
+    renderAll();
+    renderWorkerPortal(data.portal);
+    e.target.reset();
+  } catch (err) {
+    $('wl-error').textContent = err.message;
+    $('wl-error').classList.remove('hidden');
+  }
+});
+
+// Customer Account Modal (Sign In / Create Account / Profile)
+function syncCustomerUI() {
+  if (activeCustomer) {
+    $('account-pill-text').textContent = activeCustomer.name.split(' ')[0];
+    $('acct-auth-wrap').classList.add('hidden');
+    $('acct-profile-wrap').classList.remove('hidden');
+    $('acct-profile-info').innerHTML = `
+      <div><strong>${esc(activeCustomer.name)}</strong></div>
+      <div class="muted">${esc(activeCustomer.email)} · ${esc(activeCustomer.phoneMasked)}</div>
+      <div style="margin-top:8px;display:flex;gap:12px;">
+        <span>Bookings: <strong>${activeCustomer.bookingsCount}</strong></span>
+        <span>Total Paid: <strong>₹${activeCustomer.totalPaidInr}</strong></span>
+      </div>`;
+  } else {
+    $('account-pill-text').textContent = 'Sign In';
+    $('acct-auth-wrap').classList.remove('hidden');
+    $('acct-profile-wrap').classList.add('hidden');
+  }
+}
+
+$('btn-account').addEventListener('click', () => {
+  $('acct-error').classList.add('hidden');
+  syncCustomerUI();
+  $('account-modal').classList.remove('hidden');
+});
+$('btn-close-account').addEventListener('click', () => $('account-modal').classList.add('hidden'));
+
+$('c-tab-login').addEventListener('click', () => {
+  $('c-tab-login').classList.add('active');
+  $('c-tab-signup').classList.remove('active');
+  $('customer-login-form').classList.remove('hidden');
+  $('customer-signup-form').classList.add('hidden');
+  $('acct-error').classList.add('hidden');
+});
+$('c-tab-signup').addEventListener('click', () => {
+  $('c-tab-signup').classList.add('active');
+  $('c-tab-login').classList.remove('active');
+  $('customer-signup-form').classList.remove('hidden');
+  $('customer-login-form').classList.add('hidden');
+  $('acct-error').classList.add('hidden');
+});
+
+$('customer-login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('acct-error').classList.add('hidden');
+  try {
+    const data = await api('/api/customer/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: $('cl-email').value.trim(), password: $('cl-pass').value }),
+    });
+    activeCustomer = data.customer;
+    appState = data.state;
+    syncCustomerUI();
+    renderAll();
+  } catch (err) {
+    $('acct-error').textContent = err.message;
+    $('acct-error').classList.remove('hidden');
+  }
+});
+
+$('customer-signup-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('acct-error').classList.add('hidden');
+  try {
+    const data = await api('/api/customer/signup', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: $('cs-name').value.trim(),
+        email: $('cs-email').value.trim(),
+        phone: $('cs-phone').value.trim(),
+        password: $('cs-pass').value,
+        preferredLanguage: activeLang,
+      }),
+    });
+    activeCustomer = data.customer;
+    appState = data.state;
+    syncCustomerUI();
+    renderAll();
+    e.target.reset();
+  } catch (err) {
+    $('acct-error').textContent = err.message;
+    $('acct-error').classList.remove('hidden');
+  }
+});
+
+$('btn-customer-logout').addEventListener('click', async () => {
+  await api('/api/customer/logout', { method: 'POST' });
+  activeCustomer = null;
+  syncCustomerUI();
+});
+
 // Worker Portal Auth & Encrypted Payout Form
 $('worker-login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1245,6 +1382,9 @@ async function init() {
   updateEnginePill();
   $('dispatch-input').value = REGIONAL_PRESETS[activeLang] || PRESETS.hinglish;
   appState = await api('/api/state');
+  const meCust = await fetch('/api/customer/me').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (meCust?.customer) activeCustomer = meCust.customer;
+  syncCustomerUI();
   renderAll();
 }
 
