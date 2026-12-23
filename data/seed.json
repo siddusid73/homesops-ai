@@ -1,0 +1,162 @@
+{
+  "householdName": "12th Main Residence",
+  "neighborhood": "Indiranagar, Bengaluru",
+  "currentTime": "09:30",
+  "professionals": [
+    {
+      "id": "pro-ramesh",
+      "name": "Ramesh Gowda",
+      "role": "Senior Plumbing & Utility Specialist",
+      "skills": ["plumbing", "appliance", "safety"],
+      "rating": 4.9,
+      "completedJobs": 312,
+      "shiftStart": "08:00",
+      "shiftEnd": "18:00",
+      "distanceKm": 0.9,
+      "languages": ["Kannada", "Hindi", "English"],
+      "available": true,
+      "phoneMask": "+91 ••••• 4102"
+    },
+    {
+      "id": "pro-lakshmi",
+      "name": "Lakshmi Devi",
+      "role": "Home Care & Deep Cleaning Lead",
+      "skills": ["cleaning", "errand"],
+      "rating": 4.85,
+      "completedJobs": 428,
+      "shiftStart": "07:30",
+      "shiftEnd": "16:30",
+      "distanceKm": 0.6,
+      "languages": ["Kannada", "Tamil", "Hindi"],
+      "available": true,
+      "phoneMask": "+91 ••••• 8814"
+    },
+    {
+      "id": "pro-suresh",
+      "name": "Suresh Nair",
+      "role": "Licensed Electrician & Safety Tech",
+      "skills": ["electrical", "appliance", "safety"],
+      "rating": 4.92,
+      "completedJobs": 276,
+      "shiftStart": "08:30",
+      "shiftEnd": "20:00",
+      "distanceKm": 1.2,
+      "languages": ["Malayalam", "English", "Kannada", "Hindi"],
+      "available": true,
+      "phoneMask": "+91 ••••• 2093"
+    },
+    {
+      "id": "pro-anita",
+      "name": "Anita Sharma",
+      "role": "Household Cook & Prep Specialist",
+      "skills": ["cooking", "cleaning"],
+      "rating": 4.88,
+      "completedJobs": 389,
+      "shiftStart": "07:00",
+      "shiftEnd": "20:30",
+      "distanceKm": 1.1,
+      "languages": ["Hindi", "English"],
+      "available": true,
+      "phoneMask": "+91 ••••• 5540"
+    },
+    {
+      "id": "pro-karthik",
+      "name": "Karthik Reddy",
+      "role": "Multi-Skill Home Ops & Errands",
+      "skills": ["errand", "cleaning", "plumbing", "appliance"],
+      "rating": 4.72,
+      "completedJobs": 164,
+      "shiftStart": "09:00",
+      "shiftEnd": "21:00",
+      "distanceKm": 1.8,
+      "languages": ["Telugu", "Kannada", "English", "Hindi"],
+      "available": true,
+      "phoneMask": "+91 ••••• 7731"
+    },
+    {
+      "id": "pro-meena",
+      "name": "Meena Rao",
+      "role": "Evening Cook & Kitchen Reset",
+      "skills": ["cooking", "errand"],
+      "rating": 4.81,
+      "completedJobs": 215,
+      "shiftStart": "15:00",
+      "shiftEnd": "21:30",
+      "distanceKm": 1.4,
+      "languages": ["Kannada", "English", "Hindi"],
+      "available": true,
+      "phoneMask": "+91 ••••• 3129"
+    }
+  ],
+  "blackouts": [
+    {
+      "id": "blk-standup",
+      "label": "WFH Product Standup",
+      "start": "11:00",
+      "end": "12:00",
+      "reason": "No noisy cleaning, drilling, or bell rings during team call."
+    },
+    {
+      "id": "blk-nap",
+      "label": "Quiet / Focus Block",
+      "start": "14:00",
+      "end": "15:00",
+      "reason": "Customer interview & deep focus hour."
+    }
+  ],
+  "schedule": [
+    {
+      "taskId": "seed-task-1",
+      "title": "Morning kitchen reset & living room sweep",
+      "category": "cleaning",
+      "urgency": "medium",
+      "status": "scheduled",
+      "proId": "pro-lakshmi",
+      "proName": "Lakshmi Devi",
+      "start": "09:45",
+      "end": "10:45",
+      "estimatedMinutes": 60,
+      "safetyFlags": [],
+      "safetyOverride": false,
+      "conflictsAvoided": ["Scheduled before WFH Product Standup (11:00-12:00)"],
+      "scoreBreakdown": {
+        "skillMatch": 40,
+        "proximity": 22,
+        "rating": 24,
+        "loadBalance": 10,
+        "total": 96
+      },
+      "reasoning": "Top-rated cleaning lead within 0.6 km; fits cleanly before 11:00 blackout.",
+      "residentMessage": "Confirmed: Lakshmi Devi will handle 'Morning kitchen reset & living room sweep' from 09:45 to 10:45 (finishes before your 11:00 standup).",
+      "proMessage": "Hi Lakshmi, assigned: Morning kitchen reset & living room sweep at 12th Main Residence, 09:45–10:45. Please finish before 11:00 quiet block.",
+      "createdAt": "2026-12-23T08:00:00.000Z"
+    },
+    {
+      "taskId": "seed-task-2",
+      "title": "Bedroom AC filter check & low cooling inspection",
+      "category": "appliance",
+      "urgency": "medium",
+      "status": "scheduled",
+      "proId": "pro-suresh",
+      "proName": "Suresh Nair",
+      "start": "12:15",
+      "end": "13:00",
+      "estimatedMinutes": 45,
+      "safetyFlags": [],
+      "safetyOverride": false,
+      "conflictsAvoided": ["Avoided WFH Product Standup (11:00-12:00)"],
+      "scoreBreakdown": {
+        "skillMatch": 40,
+        "proximity": 19,
+        "rating": 25,
+        "loadBalance": 10,
+        "total": 94
+      },
+      "reasoning": "Licensed electrical & appliance specialist available right after standup.",
+      "residentMessage": "Confirmed: Suresh Nair will inspect the bedroom AC from 12:15 to 13:00 (right after your 11:00–12:00 standup).",
+      "proMessage": "Hi Suresh, assigned: Bedroom AC filter check at 12th Main Residence, 12:15–13:00.",
+      "createdAt": "2026-12-23T08:15:00.000Z"
+    }
+  ],
+  "traces": []
+}

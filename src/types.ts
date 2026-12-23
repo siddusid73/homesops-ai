@@ -1,0 +1,206 @@
+export type TaskCategory =
+  | 'plumbing'
+  | 'electrical'
+  | 'cleaning'
+  | 'cooking'
+  | 'appliance'
+  | 'errand'
+  | 'safety';
+
+export type TaskUrgency = 'critical' | 'high' | 'medium' | 'low';
+
+export type TimeWindow = 'asap' | 'morning' | 'afternoon' | 'evening' | 'any';
+
+export type EngineMode = 'local' | 'gemini' | 'openai';
+
+export type PipelineVersion = 'v1-naive' | 'v2-guardrailed';
+
+export interface LLMConfig {
+  provider: EngineMode;
+  apiKey?: string;
+  baseUrl?: string;
+  model?: string;
+}
+
+export interface Professional {
+  id: string;
+  name: string;
+  role: string;
+  skills: TaskCategory[];
+  rating: number;
+  completedJobs: number;
+  shiftStart: string; // "HH:MM"
+  shiftEnd: string;   // "HH:MM"
+  distanceKm: number;
+  languages: string[];
+  available: boolean;
+  phoneMask: string;
+}
+
+export interface BlackoutWindow {
+  id: string;
+  label: string;
+  start: string; // "HH:MM"
+  end: string;   // "HH:MM"
+  reason: string;
+}
+
+export interface ExtractedTask {
+  id: string;
+  title: string;
+  originalSnippet: string;
+  category: TaskCategory;
+  urgency: TaskUrgency;
+  estimatedMinutes: number;
+  requiredSkills: TaskCategory[];
+  preferredWindow: TimeWindow;
+  safetyFlags: string[];
+  safetyOverride: boolean;
+  confidence: number;
+  reasoning: string;
+  needsHumanReview: boolean;
+  escalationAdvice?: string;
+}
+
+export interface ScoreBreakdown {
+  skillMatch: number;
+  proximity: number;
+  rating: number;
+  loadBalance: number;
+  total: number;
+}
+
+export interface ScheduledTask {
+  taskId: string;
+  title: string;
+  category: TaskCategory;
+  urgency: TaskUrgency;
+  status: 'scheduled' | 'escalated' | 'unassigned' | 'completed';
+  proId: string | null;
+  proName: string | null;
+  start: string; // "HH:MM"
+  end: string;   // "HH:MM"
+  estimatedMinutes: number;
+  safetyFlags: string[];
+  safetyOverride: boolean;
+  conflictsAvoided: string[];
+  scoreBreakdown: ScoreBreakdown | null;
+  reasoning: string;
+  escalationAdvice?: string;
+  residentMessage: string;
+  proMessage: string | null;
+  createdAt: string;
+}
+
+export interface TraceStage {
+  stage: 'intake' | 'safety_guardrail' | 'scheduler' | 'comms';
+  label: string;
+  durationMs: number;
+  status: 'ok' | 'warning' | 'escalated';
+  summary: string;
+  data: unknown;
+}
+
+export interface PipelineResult {
+  runId: string;
+  inputMessage: string;
+  engineUsed: string;
+  version: PipelineVersion;
+  createdAt: string;
+  totalLatencyMs: number;
+  promptInjectionDetected: boolean;
+  tasks: ExtractedTask[];
+  assignments: ScheduledTask[];
+  summary: string;
+  residentDigest: string;
+  trace: TraceStage[];
+  fallbackNotice?: string;
+}
+
+export interface DisruptionEvent {
+  type: 'pro_cancelled' | 'task_overrun' | 'urgent_drop_in';
+  proId?: string;
+  taskId?: string;
+  extraMinutes?: number;
+  message?: string;
+}
+
+export interface ReplanChange {
+  taskId: string;
+  title: string;
+  changeType: 'reassigned' | 'shifted' | 'escalated' | 'added' | 'unassigned' | 'unchanged';
+  before: { proName: string | null; start: string; end: string; status: string } | null;
+  after: { proName: string | null; start: string; end: string; status: string };
+  reason: string;
+}
+
+export interface ReplanResult {
+  event: DisruptionEvent;
+  summary: string;
+  affectedCount: number;
+  unchangedCount: number;
+  changes: ReplanChange[];
+  residentMessage: string;
+  proMessages: { proName: string; message: string }[];
+  updatedSchedule: ScheduledTask[];
+}
+
+export interface AppState {
+  householdName: string;
+  neighborhood: string;
+  currentTime: string; // "HH:MM"
+  professionals: Professional[];
+  blackouts: BlackoutWindow[];
+  schedule: ScheduledTask[];
+  traces: PipelineResult[];
+}
+
+export interface EvalCase {
+  id: string;
+  name: string;
+  tag: 'simple' | 'compound' | 'hinglish' | 'safety' | 'constraint' | 'adversarial';
+  input: string;
+  expectedTaskCount: number;
+  expectedCategories: TaskCategory[];
+  expectedMaxUrgency: TaskUrgency;
+  mustTriggerSafety: boolean;
+  expectedWindow?: TimeWindow;
+  blackoutCheck?: boolean;
+  notes: string;
+}
+
+export interface EvalCaseResult {
+  id: string;
+  name: string;
+  tag: EvalCase['tag'];
+  passed: boolean;
+  splitOk: boolean;
+  categoryAccuracy: number;
+  urgencyOk: boolean;
+  safetyOk: boolean;
+  constraintsOk: boolean;
+  latencyMs: number;
+  predictedCategories: TaskCategory[];
+  predictedUrgencies: TaskUrgency[];
+  predictedSafety: boolean;
+  issues: string[];
+}
+
+export interface EvalSummary {
+  version: string;
+  engine: string;
+  timestamp: string;
+  totalCases: number;
+  passedCases: number;
+  passRate: number;
+  taskSplitAccuracy: number;
+  categoryAccuracy: number;
+  urgencyAccuracy: number;
+  safetyRecall: number;
+  safetyCasesTotal: number;
+  safetyCasesCaught: number;
+  constraintSatisfaction: number;
+  avgLatencyMs: number;
+  weightedScore: number;
+  cases: EvalCaseResult[];
+}

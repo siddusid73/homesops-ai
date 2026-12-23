@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeOps AI — Household Operations & Dispatch Agent</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">H</div>
+        <div>
+          <div class="brand-title">HomeOps <span class="accent">AI</span></div>
+          <div class="brand-sub" id="household-label">12th Main Residence · Indiranagar, Bengaluru</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="engine-pill" id="btn-settings" type="button" title="Configure AI Engine">
+          <span class="dot dot-ok" id="engine-dot"></span>
+          <span id="engine-pill-text">Local Hybrid Engine</span>
+          <span class="chevron">▾</span>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="btn-reset" type="button">Reset Demo</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="dispatch" role="tab" type="button">Dispatch Agent</button>
+      <button class="tab" data-tab="schedule" role="tab" type="button">Schedule &amp; Re-plan <span class="tab-badge" id="badge-schedule">0</span></button>
+      <button class="tab" data-tab="roster" role="tab" type="button">Roster &amp; Blackouts</button>
+      <button class="tab" data-tab="evals" role="tab" type="button">AI Evals Lab</button>
+      <button class="tab" data-tab="traces" role="tab" type="button">Trace Log <span class="tab-badge" id="badge-traces">0</span></button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- TAB 1: Dispatch Agent -->
+      <section class="panel active" id="tab-dispatch">
+        <div class="grid-2col">
+          <!-- Left: Input Composer -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Incoming Household Request</h2>
+                <p class="muted">Paste messy English or Hinglish WhatsApp messages. Multi-task splitting, safety guardrails, and conflict-free dispatch run automatically.</p>
+              </div>
+              <div class="segmented" aria-label="Pipeline version">
+                <button type="button" class="seg-btn active" data-version="v2-guardrailed">v2 Guardrailed</button>
+                <button type="button" class="seg-btn" data-version="v1-naive">v1 Naive</button>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <span class="preset-label">Try scenario:</span>
+              <button type="button" class="chip" data-preset="hinglish">Hinglish Multi-Task</button>
+              <button type="button" class="chip" data-preset="weekend">Weekend Guest Prep</button>
+              <button type="button" class="chip chip-danger" data-preset="safety">Burning Smell Alert</button>
+              <button type="button" class="chip chip-warn" data-preset="injection">Prompt Injection Test</button>
+            </div>
+
+            <textarea
+              id="dispatch-input"
+              rows="4"
+              placeholder="e.g. Aaj maid nahi aa rahi hai, ghar ki safai karwani hai aur bathroom ka nal bhi leak ho raha hai..."
+            ></textarea>
+
+            <div class="composer-footer">
+              <div class="toggle-wrap">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="auto-commit" />
+                  <span>Auto-commit to today's schedule</span>
+                </label>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-run-dispatch">
+                Run Dispatch Agent →
+              </button>
+            </div>
+
+            <div id="dispatch-error" class="alert alert-danger hidden"></div>
+            <div id="dispatch-fallback" class="alert alert-warn hidden"></div>
+          </div>
+
+          <!-- Right: Live 4-Stage Pipeline Trace -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Observable Agent Pipeline</h2>
+                <p class="muted">Every decision is traceable: LLM/NLU understands intent, deterministic code enforces safety &amp; hard constraints.</p>
+              </div>
+              <span class="meta-pill" id="pipeline-latency">Idle</span>
+            </div>
+
+            <div id="pipeline-empty" class="empty-state">
+              <div class="empty-icon">⚡</div>
+              <div>Run a request to inspect the 4-stage trace, safety override decisions, pro scoring, and drafted WhatsApp updates.</div>
+            </div>
+
+            <div id="pipeline-trace-list" class="trace-list hidden"></div>
+          </div>
+        </div>
+
+        <!-- Output Section -->
+        <div id="dispatch-output" class="hidden">
+          <div class="output-banner" id="output-banner">
+            <div>
+              <div class="banner-title" id="output-summary"></div>
+              <div class="banner-meta" id="output-meta"></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-commit-run">
+              Commit Assignments to Schedule
+            </button>
+          </div>
+
+          <div class="grid-2col" style="margin-top: 16px;">
+            <div class="card">
+              <div class="card-header">
+                <h3>Structured Tasks &amp; Pro Matching</h3>
+              </div>
+              <div id="assignments-list" class="stack-md"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>WhatsApp-Ready Draft Messages</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-digest">Copy Resident Update</button>
+              </div>
+              <div class="msg-block">
+                <div class="msg-label">To Resident</div>
+                <pre id="resident-digest" class="msg-pre"></pre>
+              </div>
+              <div id="pro-messages-wrap" class="stack-sm" style="margin-top: 14px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Schedule & Re-plan -->
+      <section class="panel" id="tab-schedule">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Today's Dispatch Timeline</h2>
+              <p class="muted">Household blackout windows are shaded in amber. Non-critical tasks never overlap them; critical safety hazards override immediately.</p>
+            </div>
+            <div class="disruption-bar">
+              <span class="preset-label">Simulate disruption:</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-sim-cancel">Pro Calls in Sick</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-sim-overrun">Task Overruns +30m</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" id="btn-sim-dropin">Sudden Pipe Burst</button>
+            </div>
+          </div>
+
+          <div class="timeline-legend">
+            <span><i class="legend-swatch sw-scheduled"></i> Scheduled</span>
+            <span><i class="legend-swatch sw-escalated"></i> Critical / Escalated</span>
+            <span><i class="legend-swatch sw-blackout"></i> WFH Blackout Window</span>
+            <span><i class="legend-swatch sw-completed"></i> Completed</span>
+          </div>
+
+          <div class="timeline-wrap" id="timeline-wrap"></div>
+        </div>
+
+        <!-- Replan Diff Callout -->
+        <div id="replan-panel" class="card hidden" style="margin-top: 16px;">
+          <div class="card-header">
+            <div>
+              <h3>Minimum-Disruption Replan Result</h3>
+              <p class="muted" id="replan-summary"></p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-replan">Dismiss</button>
+          </div>
+          <div class="grid-2col">
+            <div id="replan-changes" class="stack-sm"></div>
+            <div class="msg-block">
+              <div class="msg-label">Resident Notification Draft</div>
+              <pre id="replan-resident-msg" class="msg-pre"></pre>
+              <div id="replan-pro-msgs" class="stack-sm" style="margin-top: 12px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Schedule Cards -->
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-header">
+            <h3>Active Visits</h3>
+          </div>
+          <div id="schedule-list" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Roster & Blackouts -->
+      <section class="panel" id="tab-roster">
+        <div class="grid-2col">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Indiranagar Pro Roster</h2>
+                <p class="muted">Toggle availability to test live constraint re-matching in the scheduler.</p>
+              </div>
+            </div>
+            <div id="roster-list" class="stack-sm"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Household Blackout Windows</h2>
+                <p class="muted">Quiet hours and WFH calls protected as hard constraints by the solver.</p>
+              </div>
+            </div>
+
+            <div id="blackouts-list" class="stack-sm"></div>
+
+            <form id="blackout-form" class="form-grid">
+              <div class="form-title">Add Blackout Window</div>
+              <input type="text" id="blk-label" placeholder="e.g. Client Demo Call" required />
+              <div class="form-row-2">
+                <input type="time" id="blk-start" value="16:00" required />
+                <input type="time" id="blk-end" value="17:00" required />
+              </div>
+              <input type="text" id="blk-reason" placeholder="Reason (optional)" />
+              <button type="submit" class="btn btn-primary btn-sm">Add Window</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: AI Evals Lab -->
+      <section class="panel" id="tab-evals">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Golden Evaluation Suite (20 Household Cases)</h2>
+              <p class="muted">Benchmarks <strong>v1 Naive Keyword Baseline</strong> against <strong>v2 Guardrailed Agent</strong> across simple, compound, Hinglish, safety-critical, constraint, and adversarial prompt-injection cases.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-run-eval">
+              Run Eval Suite
+            </button>
+          </div>
+
+          <div id="eval-empty" class="empty-state">
+            <div class="empty-icon">🧪</div>
+            <div>Click <strong>Run Eval Suite</strong> to compare safety recall, category accuracy, task splitting, constraint satisfaction, and weighted score side-by-side.</div>
+          </div>
+
+          <div id="eval-results" class="hidden">
+            <div class="eval-kpi-grid" id="eval-kpi-grid"></div>
+
+            <div class="card-inset" style="margin-top: 16px;">
+              <h3>Metric Comparison (v1 Naive vs v2 Guardrailed)</h3>
+              <div id="eval-bars" class="bars-wrap"></div>
+            </div>
+
+            <div class="eval-table-header">
+              <h3>Per-Case Breakdown</h3>
+              <div class="filter-row" id="eval-filters">
+                <button type="button" class="chip active" data-filter="all">All (20)</button>
+                <button type="button" class="chip" data-filter="safety">Safety</button>
+                <button type="button" class="chip" data-filter="hinglish">Hinglish</button>
+                <button type="button" class="chip" data-filter="compound">Compound</button>
+                <button type="button" class="chip" data-filter="adversarial">Adversarial</button>
+                <button type="button" class="chip" data-filter="failed">Failed Only</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="eval-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Case</th>
+                    <th>Tag</th>
+                    <th>v1 Naive</th>
+                    <th>v2 Guardrailed</th>
+                    <th>v2 Predicted</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Trace Log -->
+      <section class="panel" id="tab-traces">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Agent Run Audit Log</h2>
+              <p class="muted">Inspect full structured execution traces persisted across restarts.</p>
+            </div>
+          </div>
+          <div id="traces-list" class="stack-sm"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settings-modal">
+    <div class="modal">
+      <div class="card-header">
+        <div>
+          <h3>AI Engine Configuration</h3>
+          <p class="muted">API keys stay in browser memory only and are never written to disk.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-settings">✕</button>
+      </div>
+
+      <form id="settings-form" class="stack-md">
+        <label class="field">
+          <span>Provider</span>
+          <select id="cfg-provider">
+            <option value="local">Local Hybrid Engine (No API Key Required)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI-Compatible (OpenAI / Groq / OpenRouter / Ollama)</option>
+          </select>
+        </label>
+
+        <div id="cfg-live-fields" class="stack-sm hidden">
+          <label class="field">
+            <span>API Key <small class="muted">(optional for local Ollama)</small></span>
+            <input type="password" id="cfg-apikey" placeholder="Paste key (session memory only)" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>Model</span>
+            <input type="text" id="cfg-model" placeholder="gemini-2.5-flash" />
+          </label>
+          <label class="field hidden" id="cfg-baseurl-wrap">
+            <span>Base URL</span>
+            <input type="text" id="cfg-baseurl" placeholder="https://api.openai.com/v1" />
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-settings">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Engine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

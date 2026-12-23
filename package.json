@@ -1,0 +1,24 @@
+{
+  "name": "homeops-ai",
+  "version": "1.0.0",
+  "description": "AI Household Operations & Dispatch Agent with safety guardrails, constraint-aware scheduling, disruption replanning, and a built-in golden eval suite.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "eval": "node src/eval/cli.ts",
+    "test": "node --test tests/core.test.ts"
+  },
+  "keywords": [
+    "ai-agent",
+    "evals",
+    "household-ops",
+    "scheduling",
+    "typescript",
+    "guardrails"
+  ],
+  "license": "MIT"
+}
