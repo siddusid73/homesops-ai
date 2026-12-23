@@ -42,6 +42,12 @@ Urban households across India don't fail on to-do lists — they fail on **real-
   <img src="docs/pipeline.svg" alt="5-Stage Observable Dispatch Pipeline" width="100%" />
 </p>
 
+### End-to-End System Flow Architecture
+
+<p align="center">
+  <img src="docs/architecture.svg" alt="End-to-End System Flow Architecture" width="100%" />
+</p>
+
 Every run produces an auditable, millisecond-timed JSON trace across all 5 stages so ops and engineers can immediately answer *"why was this worker assigned?"* or *"why was this request blocked?"*.
 
 ---
