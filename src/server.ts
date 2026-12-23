@@ -37,6 +37,7 @@ import {
 import { ROOT_DIR, loadState, resetState, sanitizePublicState, saveState } from './store.ts';
 
 const PORT = Number(process.env.PORT ?? 3000);
+const HOST = process.env.HOST ?? (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
 const PUBLIC_DIR = join(ROOT_DIR, 'public');
 const MAX_BODY_BYTES = 1_000_000;
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
@@ -1015,8 +1016,8 @@ const server = createServer(async (req, res) => {
 process.on('unhandledRejection', (reason) => console.error('Unhandled rejection:', reason));
 process.on('uncaughtException', (err) => console.error('Uncaught exception:', err));
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`\n🚀 HomeOps AI running at http://127.0.0.1:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`\n🚀 HomeOps AI running at http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
   console.log('   Security: scrypt passwords · AES-256-GCM bank/UPI encryption · CSP · 120 req/min rate limit');
   console.log('   Press Ctrl+C to stop.\n');
 });

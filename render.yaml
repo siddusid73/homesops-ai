@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: homeops-ai
+    runtime: node
+    plan: free
+    buildCommand: echo "Zero runtime dependencies — ready to start"
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: LLM_PROVIDER
+        value: local
