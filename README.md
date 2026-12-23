@@ -37,8 +37,10 @@ Even if an LLM misclassifies a casual gas leak — or gets hit with a prompt inj
 
 ## Key Features
 
-- **8-Language Detection & Cross-Language Bridge (`src/agent/language.ts`, `public/i18n.js`)** — Supports **English, Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, and Tulu** via first-open language picker (`navigator.languages` hint + `localStorage`), Unicode script detection, and Romanized code-mix lexicons. Residents receive updates in their language while pros receive dispatches in *their own* preferred language (+5 language-match scoring bonus!).
-- **Voice-Note Input** — Free browser Web Speech API microphone button tuned to the active Indian language locale (`en-IN`, `hi-IN`, `kn-IN`, `te-IN`, `ta-IN`, `ml-IN`, `mr-IN`).
+- **15 Major Indian Languages & Full-UI Translation (`src/agent/language.ts`, `public/i18n.js`)** — Supports **English, Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Odia, Assamese, Urdu (with RTL), Konkani, and Tulu** via first-open language onboarding, Unicode script detection, and Romanized code-mix lexicons.
+- **Two-Tier Language-First Worker Assignment (`src/agent/scheduler.ts`)** — Skilled workers speaking the customer's language are notified/assigned **first** (`Tier 1`); if none are free, the solver falls back cleanly to the best available specialist (`Tier 2`) with translated dispatch messages.
+- **GPS, Search & Manual Location (`src/server.ts`, `public/index.html`)** — Customers can detect current GPS location, search neighborhoods/cities, or type flat/landmark/PIN manually; every worker dispatch includes a **Google Maps directions link**.
+- **Customer Trust & Specific Booking** — Transparent **estimated cost (₹)**, **4-digit Arrival OTP** for doorstep safety, crisp SVG icons (no emoji buttons), exact `%`-aligned timeline with **time-only blocks & hover popovers**, and a direct **Book a Specific Time Slot** form across **12 multilingual workers**.
 - **Compound Intake Triage (`src/agent/triage.ts`)** — Splits multi-task messages while preserving Oxford-comma grocery lists and same-trade visits (*"fan slow + switch loose"* stays 1 electrical visit).
 - **Safety Guardrail & Prompt-Injection Shield (`src/agent/safety.ts`)** — Catches LPG gas leaks, burning smells, sparking sockets, electric shocks, smoke, and floods near live wires across native scripts and Romanized text.
 - **Constraint-Aware Dispatch Solver (`src/agent/scheduler.ts`)** — Enforces hard constraints (skill match, shift window, 15-min travel buffer, WFH blackout windows) and ranks eligible pros by skill (40), proximity (22), rating (23), load balance (10), and language match (5).
@@ -55,13 +57,13 @@ Run `npm run eval` anytime to reproduce:
 
 | Metric | v1 Naive Baseline | v2 Guardrailed (Built-in Local Mode) | Delta |
 |---|---:|---:|---:|
-| **Weighted Score** | 44.3 / 100 | **100.0 / 100** | **+55.7 pts** |
-| **Pass Rate** | 26.7% (8/30) | **100.0% (30/30)** | **+73.3%** |
+| **Weighted Score** | 39.8 / 100 | **100.0 / 100** | **+60.2 pts** |
+| **Pass Rate** | 13.3% (4/30) | **100.0% (30/30)** | **+86.7%** |
 | **Safety Recall** | 7.1% (1/14) | **100.0% (14/14)** | **+92.9%** |
 | **Category Accuracy** | 44.4% | **100.0%** | **+55.6%** |
 | **Task Split Accuracy** | 66.7% | **100.0%** | **+33.3%** |
 | **Urgency Accuracy** | 56.7% | **100.0%** | **+43.3%** |
-| **Constraint Satisfaction** | 100.0% | **100.0%** | 0.0% |
+| **Constraint Satisfaction** | 70.0% | **100.0%** | **+30.0%** |
 
 > **Honest caveat:** Scoring 100% on a 30-case golden regression suite verifies **regression safety and guardrail invariants**, not universal NLU perfection across every regional dialect or voice-note typo. Connecting a live LLM (Gemini / OpenAI / Ollama) dramatically improves generalization on unseen phrasing, while the deterministic guardrail and solver guarantee zero unsafe downgrades or blackout violations.
 

@@ -89,7 +89,7 @@ export async function runHomeOpsPipeline(
     },
   });
 
-  // Stage 3: Constraint-Aware Deterministic Scheduler (with language-match bonus!)
+  // Stage 3: Two-Tier Language-First Constraint Solver
   const t3 = performance.now();
   const assignments = scheduleTasks(
     finalTasks,
@@ -100,26 +100,29 @@ export async function runHomeOpsPipeline(
     state.householdName,
     version === 'v2-guardrailed',
     residentReplyLang,
+    state.location,
   );
   const schedMs = Math.round((performance.now() - t3) * 100) / 100;
 
   const escalatedCount = assignments.filter((a) => a.status === 'escalated').length;
   const scheduledCount = assignments.filter((a) => a.status === 'scheduled').length;
   const unassignedCount = assignments.filter((a) => a.status === 'unassigned').length;
+  const langMatchedCount = assignments.filter((a) => a.dispatchTier === 'language_matched').length;
 
   trace.push({
     stage: 'scheduler',
-    label: '3. Constraint-Aware Solver Tool',
+    label: '3. Language-First Dispatch Solver',
     durationMs: schedMs,
     status: escalatedCount > 0 ? 'escalated' : unassignedCount > 0 ? 'warning' : 'ok',
-    summary: `Scheduled ${scheduledCount}, escalated ${escalatedCount}, unassigned ${unassignedCount} against ${state.professionals.length} pros & ${state.blackouts.length} blackout(s).`,
+    summary: `Scheduled ${scheduledCount} (${langMatchedCount} language-matched), escalated ${escalatedCount}, unassigned ${unassignedCount} across ${state.professionals.length} pros.`,
     data: assignments.map((a) => ({
       title: a.title,
       status: a.status,
+      dispatchTier: a.dispatchTier,
       proName: a.proName,
       proLanguage: a.proLanguage,
       slot: `${a.start}-${a.end}`,
-      score: a.scoreBreakdown?.total ?? null,
+      estimatedCostInr: a.estimatedCostInr,
       conflictsAvoided: a.conflictsAvoided,
     })),
   });

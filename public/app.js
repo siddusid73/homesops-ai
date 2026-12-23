@@ -29,8 +29,9 @@ let lastEval = null;
 let evalFilter = 'all';
 let recognition = null;
 let isListening = false;
+let pendingCoords = { lat: null, lng: null, source: 'manual' };
 
-// Kept in browser memory only (never stored in localStorage or written to disk)
+// Kept in browser memory only
 let llmConfig = { provider: 'local', apiKey: '', model: '', baseUrl: '' };
 
 const $ = (id) => document.getElementById(id);
@@ -49,23 +50,37 @@ function toMin(hhmm) {
   return (h || 0) * 60 + (m || 0);
 }
 
+function initials(name) {
+  return String(name || 'W')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('');
+}
+
 function langLabel(code) {
   const meta = LANG_MAP[code] || LANG_MAP.en;
   return meta.nativeName === meta.name ? meta.name : `${meta.nativeName} (${meta.name})`;
 }
 
-function urgencyBadge(urgency) {
-  if (urgency === 'critical') return `<span class="badge badge-danger">Critical</span>`;
-  if (urgency === 'high') return `<span class="badge badge-warn">High</span>`;
-  if (urgency === 'medium') return `<span class="badge badge-info">Medium</span>`;
+function urgencyBadge(u) {
+  if (u === 'critical') return `<span class="badge badge-danger">Critical</span>`;
+  if (u === 'high') return `<span class="badge badge-warn">High</span>`;
+  if (u === 'medium') return `<span class="badge badge-info">Medium</span>`;
   return `<span class="badge badge-neutral">Low</span>`;
 }
 
-function statusBadge(status) {
-  if (status === 'escalated') return `<span class="badge badge-danger">Escalated</span>`;
-  if (status === 'scheduled') return `<span class="badge badge-ok">Scheduled</span>`;
-  if (status === 'completed') return `<span class="badge badge-neutral">Completed</span>`;
+function statusBadge(s) {
+  if (s === 'escalated') return `<span class="badge badge-danger">Safety Alert</span>`;
+  if (s === 'scheduled') return `<span class="badge badge-ok">Scheduled</span>`;
+  if (s === 'completed') return `<span class="badge badge-neutral">Completed</span>`;
   return `<span class="badge badge-warn">Unassigned</span>`;
+}
+
+function tierBadge(tier) {
+  if (tier === 'language_matched') return `<span class="badge badge-ok">Lang-Matched (1st Pref)</span>`;
+  if (tier === 'fallback_any_language') return `<span class="badge badge-warn">Fallback Worker</span>`;
+  return '';
 }
 
 async function api(path, options = {}) {
@@ -78,18 +93,20 @@ async function api(path, options = {}) {
   return data;
 }
 
+// Apply full-UI translations for every [data-i18n] element + RTL direction for Urdu
 function applyLanguageUI(langCode, persist = false) {
   activeLang = LANG_MAP[langCode] ? langCode : 'en';
   const meta = LANG_MAP[activeLang];
   const copy = UI_COPY[activeLang] || UI_COPY.en;
 
+  document.documentElement.dir = meta.dir || 'ltr';
   $('lang-pill-text').textContent = meta.nativeName;
-  $('composer-title').textContent = copy.composerTitle;
-  $('composer-sub').textContent = copy.composerSub;
   $('dispatch-input').placeholder = copy.placeholder;
-  $('btn-run-dispatch').textContent = copy.runBtn;
-  $('auto-commit-label').textContent = copy.autoCommit;
-  $('chip-regional').textContent = copy.regionalPresetLabel;
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    if (copy[key]) el.textContent = copy[key];
+  });
 
   document.querySelectorAll('#lang-modal-grid .lang-card').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.lang === activeLang);
@@ -111,16 +128,15 @@ function applyLanguageUI(langCode, persist = false) {
 
 function buildLanguagePickers() {
   const guessed = guessBrowserLanguage();
-  // Show English + Hindi + guessed regional language (plus "More...") in the onboarding strip
-  const featuredCodes = Array.from(new Set(['en', 'hi', guessed === 'en' || guessed === 'hi' ? 'kn' : guessed]));
+  const featured = Array.from(new Set(['en', 'hi', guessed === 'en' || guessed === 'hi' ? 'kn' : guessed]));
   $('lang-quick-pills').innerHTML =
-    featuredCodes
+    featured
       .map((code) => {
         const m = LANG_MAP[code];
         return `<button type="button" class="chip ${code === guessed ? 'active' : ''}" data-pick-lang="${m.code}">${esc(m.nativeName)}</button>`;
       })
       .join('') +
-    `<button type="button" class="btn btn-ghost btn-sm" id="btn-more-langs">More (8 languages)…</button>`;
+    `<button type="button" class="btn btn-ghost btn-sm" id="btn-more-langs" data-i18n="moreLangs">All 15 languages</button>`;
 
   $('lang-modal-grid').innerHTML = LANGUAGES.map(
     (l) => `
@@ -152,9 +168,25 @@ function updateEnginePill() {
 
 function renderAll() {
   if (!appState) return;
-  $('household-label').textContent = `${appState.householdName} · ${appState.neighborhood}`;
+  const loc = appState.location;
+  const displayLoc = loc
+    ? `${loc.label || appState.householdName} · ${[loc.area, loc.city].filter(Boolean).join(', ') || appState.neighborhood}`
+    : `${appState.householdName} · ${appState.neighborhood}`;
+  $('household-label').textContent = displayLoc;
   $('badge-schedule').textContent = String(appState.schedule.length);
   $('badge-traces').textContent = String(appState.traces.length);
+
+  // Sync preferred worker dropdown in manual booking form
+  const proSelect = $('mb-pro');
+  const currentVal = proSelect.value;
+  proSelect.innerHTML =
+    `<option value="">Auto (Language-First)</option>` +
+    appState.professionals
+      .filter((p) => p.available)
+      .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.languages.slice(0, 2).join('/'))})</option>`)
+      .join('');
+  proSelect.value = currentVal;
+
   renderScheduleTab();
   renderRosterTab();
   renderTracesTab();
@@ -192,17 +224,12 @@ function renderDispatchResult(result, committed = false) {
   $('output-banner').className = hasEsc ? 'output-banner escalated' : 'output-banner';
   $('output-summary').textContent = result.summary;
   $('output-meta').textContent = `Engine: ${result.engineUsed} · Language: ${result.detectedLanguageLabel} · Run ${result.runId}${
-    result.promptInjectionDetected ? ' · 🛡️ Prompt injection neutralized' : ''
+    result.promptInjectionDetected ? ' · Prompt injection blocked' : ''
   }`;
 
   const commitBtn = $('btn-commit-run');
-  if (committed) {
-    commitBtn.textContent = 'Committed ✓';
-    commitBtn.disabled = true;
-  } else {
-    commitBtn.textContent = 'Commit Assignments to Schedule';
-    commitBtn.disabled = false;
-  }
+  commitBtn.textContent = committed ? 'Committed' : 'Commit Assignments to Schedule';
+  commitBtn.disabled = committed;
 
   $('assignments-list').innerHTML = result.assignments
     .map((a) => {
@@ -222,16 +249,18 @@ function renderDispatchResult(result, committed = false) {
         <div class="task-card ${a.status === 'escalated' ? 'escalated' : ''}">
           <div class="task-card-top">
             <div class="task-title">${esc(a.title)}</div>
-            <div style="display:flex;gap:5px;flex-shrink:0;">
+            <div style="display:flex;gap:5px;flex-shrink:0;flex-wrap:wrap;">
               ${urgencyBadge(a.urgency)}
               ${statusBadge(a.status)}
             </div>
           </div>
           <div class="task-meta">
             <span class="badge badge-neutral">${esc(a.category)}</span>
-            <span>⏱ ${esc(a.start)}–${esc(a.end)} (${esc(a.estimatedMinutes)} min)</span>
-            <span>👷 ${esc(a.proName || 'Pending manual ops')}</span>
-            ${a.proLanguage ? `<span class="lang-detected-pill">Pro: ${esc(langLabel(a.proLanguage))}</span>` : ''}
+            ${tierBadge(a.dispatchTier)}
+            <span>${esc(a.start)}–${esc(a.end)} (${esc(a.estimatedMinutes)} min)</span>
+            <span>Worker: <strong>${esc(a.proName || 'Pending')}</strong></span>
+            ${a.estimatedCostInr ? `<span class="meta-pill">Est. ₹${a.estimatedCostInr}</span>` : ''}
+            ${a.arrivalOtp ? `<span class="meta-pill" style="color:#6ee7b7;">OTP ${esc(a.arrivalOtp)}</span>` : ''}
           </div>
           ${adviceHtml}
           <div class="task-reason">${esc(a.reasoning)}</div>
@@ -249,7 +278,7 @@ function renderDispatchResult(result, committed = false) {
     .map(
       (a) => `
       <div class="msg-block">
-        <div class="msg-label">To Pro · ${esc(a.proName)} · ${esc(langLabel(a.proLanguage || 'en'))}</div>
+        <div class="msg-label">To Worker · ${esc(a.proName)} · ${esc(langLabel(a.proLanguage || 'en'))}</div>
         <pre class="msg-pre">${esc(a.proMessage)}</pre>
       </div>`,
     )
@@ -258,11 +287,14 @@ function renderDispatchResult(result, committed = false) {
 
 function renderScheduleTab() {
   const wrap = $('timeline-wrap');
+
+  // Exact % positioned ticks so axis aligns pixel-for-pixel with yellow busy bands & slots
   const ticks = [];
   for (let m = TIMELINE_START_MIN; m <= TIMELINE_END_MIN; m += 120) {
+    const pct = ((m - TIMELINE_START_MIN) / TIMELINE_SPAN) * 100;
     const h = Math.floor(m / 60);
     const min = m % 60;
-    ticks.push(`<span>${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}</span>`);
+    ticks.push(`<span class="axis-tick" style="left:${pct}%;">${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}</span>`);
   }
 
   const blackoutLayers = appState.blackouts
@@ -280,11 +312,10 @@ function renderScheduleTab() {
         .map((j) => {
           const left = ((toMin(j.start) - TIMELINE_START_MIN) / TIMELINE_SPAN) * 100;
           const rawWidth = ((toMin(j.end) - toMin(j.start)) / TIMELINE_SPAN) * 100;
-          const width = Math.max(4.5, rawWidth);
-          const isNarrow = width < 8.5;
-          const label = isNarrow ? (j.status === 'escalated' ? '!' : '●') : `${j.start} · ${j.category}`;
-          const tooltip = `${j.start}–${j.end} | ${j.title} (${j.category}, ${j.urgency}) — Click to inspect`;
-          return `<div class="tl-block ${esc(j.status)} ${isNarrow ? 'compact' : ''}" data-inspect-task="${esc(j.taskId)}" style="left:${Math.max(0, left)}%;width:${Math.min(100 - Math.max(0, left), width)}%;" title="${esc(tooltip)}"><span class="tl-block-label">${esc(label)}</span></div>`;
+          const width = Math.max(5.2, rawWidth);
+          // Clean time ONLY — NO dots, NO truncated issue text! Full issue pops up on hover.
+          const label = rawWidth >= 10.5 ? `${j.start}–${j.end}` : j.start;
+          return `<div class="tl-block ${esc(j.status)}" data-hover-task="${esc(j.taskId)}" style="left:${Math.max(0, left)}%;width:${Math.min(100 - Math.max(0, left), width)}%;">${esc(label)}</div>`;
         })
         .join('');
       return `
@@ -301,7 +332,7 @@ function renderScheduleTab() {
   `;
 
   if (appState.schedule.length === 0) {
-    $('schedule-list').innerHTML = `<div class="empty-state">No visits scheduled yet. Run the Dispatch Agent to add tasks!</div>`;
+    $('schedule-list').innerHTML = `<div class="empty-state">No visits scheduled yet. Use the form above or Dispatch Agent!</div>`;
     return;
   }
 
@@ -316,9 +347,11 @@ function renderScheduleTab() {
               <span class="badge badge-neutral">${esc(s.category)}</span>
               ${urgencyBadge(s.urgency)}
               ${statusBadge(s.status)}
-              <span>⏱ ${esc(s.start)}–${esc(s.end)}</span>
-              <span>👷 ${esc(s.proName || 'Unassigned')}</span>
-              ${s.proLanguage ? `<span class="lang-detected-pill">${esc(langLabel(s.proLanguage))}</span>` : ''}
+              ${tierBadge(s.dispatchTier)}
+              <span>${esc(s.start)}–${esc(s.end)}</span>
+              <span><strong>${esc(s.proName || 'Unassigned')}</strong></span>
+              ${s.estimatedCostInr ? `<span class="meta-pill">Est. ₹${s.estimatedCostInr}</span>` : ''}
+              ${s.arrivalOtp ? `<span class="meta-pill" style="color:#6ee7b7;">OTP ${esc(s.arrivalOtp)}</span>` : ''}
             </div>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -328,17 +361,46 @@ function renderScheduleTab() {
             <button type="button" class="btn btn-ghost btn-sm" data-delete-task="${esc(s.taskId)}">✕</button>
           </div>
         </div>
-        ${s.conflictsAvoided?.length ? `<div class="task-reason">Constraints honored: ${esc(s.conflictsAvoided.join(' · '))}</div>` : ''}
+        ${s.conflictsAvoided?.length ? `<div class="task-reason">Honored: ${esc(s.conflictsAvoided.join(' · '))}</div>` : ''}
       </div>`,
     )
     .join('');
 }
 
+// Floating Hover Popover for timeline blocks
+const popover = $('tl-popover');
+document.addEventListener('mouseover', (e) => {
+  const block = e.target.closest?.('[data-hover-task]');
+  if (!block || !appState) return;
+  const task = appState.schedule.find((s) => s.taskId === block.dataset.hoverTask);
+  if (!task) return;
+
+  popover.innerHTML = `
+    <strong>${esc(task.title)}</strong>
+    <div class="pop-row">Time: ${esc(task.start)}–${esc(task.end)} (${task.estimatedMinutes} min)</div>
+    <div class="pop-row">Worker: ${esc(task.proName || 'Unassigned')} ${task.proLanguage ? `(${esc(langLabel(task.proLanguage))})` : ''}</div>
+    <div class="pop-row">Category: ${esc(task.category)} · Urgency: ${esc(task.urgency)}</div>
+    ${task.estimatedCostInr ? `<div class="pop-row">Est. Cost: ₹${task.estimatedCostInr}</div>` : ''}
+    ${task.arrivalOtp ? `<div class="pop-row pop-otp">Arrival OTP: ${esc(task.arrivalOtp)}</div>` : ''}
+    ${task.conflictsAvoided?.length ? `<div class="pop-row" style="font-size:11px;">${esc(task.conflictsAvoided[0])}</div>` : ''}
+  `;
+  popover.classList.remove('hidden');
+  const rect = block.getBoundingClientRect();
+  const top = Math.max(10, rect.top - popover.offsetHeight - 10);
+  const left = Math.min(window.innerWidth - popover.offsetWidth - 12, Math.max(10, rect.left));
+  popover.style.top = `${top}px`;
+  popover.style.left = `${left}px`;
+});
+document.addEventListener('mouseout', (e) => {
+  if (e.target.closest?.('[data-hover-task]')) {
+    popover.classList.add('hidden');
+  }
+});
+
 function renderReplanDiff(replan) {
   $('replan-panel').classList.remove('hidden');
   $('replan-summary').textContent = replan.summary;
   $('replan-resident-msg').textContent = replan.residentMessage;
-
   $('replan-changes').innerHTML = replan.changes
     .map(
       (c) => `
@@ -355,14 +417,9 @@ function renderReplanDiff(replan) {
       </div>`,
     )
     .join('');
-
   $('replan-pro-msgs').innerHTML = replan.proMessages
     .map(
-      (m) => `
-      <div class="msg-block" style="padding:9px;">
-        <div class="msg-label">To Pro · ${esc(m.proName)}</div>
-        <pre class="msg-pre">${esc(m.message)}</pre>
-      </div>`,
+      (m) => `<div class="msg-block" style="padding:9px;"><div class="msg-label">To Worker · ${esc(m.proName)}</div><pre class="msg-pre">${esc(m.message)}</pre></div>`,
     )
     .join('');
 }
@@ -373,12 +430,15 @@ function renderRosterTab() {
       const count = appState.schedule.filter((s) => s.proId === p.id && s.status !== 'completed').length;
       return `
         <div class="roster-item ${p.available ? '' : 'unavailable'}">
-          <div>
-            <div style="font-weight:650;">${esc(p.name)} <span class="muted">· ★ ${p.rating}</span></div>
-            <div class="muted" style="font-size:12px;">${esc(p.role)} · ${esc(p.shiftStart)}–${esc(p.shiftEnd)} · ${p.distanceKm} km · ${count} active job(s)</div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
-              ${p.skills.map((sk) => `<span class="badge badge-neutral">${esc(sk)}</span>`).join('')}
-              ${p.preferredLanguage ? `<span class="lang-detected-pill">Prefers ${esc(langLabel(p.preferredLanguage))}</span>` : ''}
+          <div style="display:flex;gap:12px;align-items:flex-start;">
+            <div class="avatar">${esc(initials(p.name))}</div>
+            <div>
+              <div style="font-weight:650;">${esc(p.name)} <span class="muted">· ★ ${p.rating} (${p.completedJobs} jobs)</span></div>
+              <div class="muted" style="font-size:12px;">${esc(p.role)} · ${esc(p.shiftStart)}–${esc(p.shiftEnd)} · ${p.distanceKm} km · ₹${p.hourlyRateInr || 299}/hr · ${count} active</div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+                ${p.skills.map((sk) => `<span class="badge badge-neutral">${esc(sk)}</span>`).join('')}
+                <span class="lang-detected-pill">${esc(p.languages.join(', '))}</span>
+              </div>
             </div>
           </div>
           <button type="button" class="btn ${p.available ? 'btn-ghost' : 'btn-primary'} btn-sm" data-toggle-pro="${esc(p.id)}" data-next-avail="${!p.available}">
@@ -401,7 +461,7 @@ function renderRosterTab() {
           </div>`,
         )
         .join('')
-    : `<div class="muted">No blackout windows set.</div>`;
+    : `<div class="muted">No busy / quiet hours set.</div>`;
 }
 
 function renderEvalTable() {
@@ -412,17 +472,13 @@ function renderEvalTable() {
     if (evalFilter === 'failed') return !c.passed;
     return c.tag === evalFilter;
   });
-
   $('eval-table-body').innerHTML = rows
     .map((c) => {
       const b = baseline.cases.find((x) => x.id === c.id);
       return `
         <tr>
           <td><span class="meta-pill">${esc(c.id)}</span></td>
-          <td>
-            <div style="font-weight:550;">${esc(c.name)}</div>
-            ${c.issues.length ? `<div style="color:#fca5a5;font-size:11.5px;margin-top:2px;">${esc(c.issues.join(' · '))}</div>` : ''}
-          </td>
+          <td><div style="font-weight:550;">${esc(c.name)}</div>${c.issues.length ? `<div style="color:#fca5a5;font-size:11.5px;margin-top:2px;">${esc(c.issues.join(' · '))}</div>` : ''}</td>
           <td><span class="badge badge-neutral">${esc(c.tag)}</span></td>
           <td>${b?.passed ? '<span class="badge badge-ok">Pass</span>' : '<span class="badge badge-danger">Fail</span>'}</td>
           <td>${c.passed ? '<span class="badge badge-ok">Pass</span>' : '<span class="badge badge-danger">Fail</span>'}</td>
@@ -438,33 +494,12 @@ function renderEvals(data) {
   const { baseline, candidate } = data;
   $('eval-empty').classList.add('hidden');
   $('eval-results').classList.remove('hidden');
-
-  const deltaPts = (candidate.weightedScore - baseline.weightedScore).toFixed(1);
-  const deltaSafety = (candidate.safetyRecall - baseline.safetyRecall).toFixed(1);
-
   $('eval-kpi-grid').innerHTML = `
-    <div class="kpi-card">
-      <div class="kpi-label">Weighted Score (v2)</div>
-      <div class="kpi-value">${candidate.weightedScore.toFixed(1)}</div>
-      <div class="kpi-delta">+${deltaPts} pts vs v1 (${baseline.weightedScore.toFixed(1)})</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Safety Recall</div>
-      <div class="kpi-value">${candidate.safetyRecall.toFixed(0)}%</div>
-      <div class="kpi-delta">${candidate.safetyCasesCaught}/${candidate.safetyCasesTotal} hazards (+${deltaSafety}%)</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Pass Rate</div>
-      <div class="kpi-value">${candidate.passedCases}/${candidate.totalCases}</div>
-      <div class="kpi-delta">vs ${baseline.passedCases}/${baseline.totalCases} in v1 baseline</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Avg Latency</div>
-      <div class="kpi-value">${candidate.avgLatencyMs}ms</div>
-      <div class="kpi-delta">${esc(candidate.engine)}</div>
-    </div>
+    <div class="kpi-card"><div class="kpi-label">Weighted Score (v2)</div><div class="kpi-value">${candidate.weightedScore.toFixed(1)}</div><div class="kpi-delta">+${(candidate.weightedScore - baseline.weightedScore).toFixed(1)} pts vs v1</div></div>
+    <div class="kpi-card"><div class="kpi-label">Safety Recall</div><div class="kpi-value">${candidate.safetyRecall.toFixed(0)}%</div><div class="kpi-delta">${candidate.safetyCasesCaught}/${candidate.safetyCasesTotal} hazards caught</div></div>
+    <div class="kpi-card"><div class="kpi-label">Pass Rate</div><div class="kpi-value">${candidate.passedCases}/${candidate.totalCases}</div><div class="kpi-delta">vs ${baseline.passedCases}/${baseline.totalCases} in v1</div></div>
+    <div class="kpi-card"><div class="kpi-label">Avg Latency</div><div class="kpi-value">${candidate.avgLatencyMs}ms</div><div class="kpi-delta">${esc(candidate.engine)}</div></div>
   `;
-
   const metrics = [
     ['Safety Escalation Recall', baseline.safetyRecall, candidate.safetyRecall],
     ['Category Accuracy', baseline.categoryAccuracy, candidate.categoryAccuracy],
@@ -472,27 +507,25 @@ function renderEvals(data) {
     ['Urgency Accuracy', baseline.urgencyAccuracy, candidate.urgencyAccuracy],
     ['Constraint Satisfaction', baseline.constraintSatisfaction, candidate.constraintSatisfaction],
   ];
-
   $('eval-bars').innerHTML = metrics
     .map(
       ([label, v1, v2]) => `
       <div class="bar-row">
         <div class="bar-label">${esc(label)}</div>
         <div class="bar-tracks">
-          <div class="bar-track" title="v1 Naive: ${v1}%"><div class="bar-fill-v1" style="width:${v1}%"></div></div>
-          <div class="bar-track" title="v2 Guardrailed: ${v2}%"><div class="bar-fill-v2" style="width:${v2}%"></div></div>
+          <div class="bar-track"><div class="bar-fill-v1" style="width:${v1}%"></div></div>
+          <div class="bar-track"><div class="bar-fill-v2" style="width:${v2}%"></div></div>
         </div>
         <div class="bar-nums">${v1.toFixed(1)}% → <strong>${v2.toFixed(1)}%</strong></div>
       </div>`,
     )
     .join('');
-
   renderEvalTable();
 }
 
 function renderTracesTab() {
   if (!appState.traces.length) {
-    $('traces-list').innerHTML = `<div class="empty-state">No dispatch runs recorded yet. Submit a household request in the Dispatch Agent tab.</div>`;
+    $('traces-list').innerHTML = `<div class="empty-state">No dispatch runs recorded yet.</div>`;
     return;
   }
   $('traces-list').innerHTML = appState.traces
@@ -503,7 +536,6 @@ function renderTracesTab() {
           <span><strong>${esc(t.runId)}</strong> · ${esc(t.inputMessage.slice(0, 68))}${t.inputMessage.length > 68 ? '…' : ''}</span>
           <span style="display:flex;gap:6px;flex-shrink:0;">
             ${t.detectedLanguageLabel ? `<span class="lang-detected-pill">${esc(t.detectedLanguageLabel)}</span>` : ''}
-            <span class="badge badge-neutral">${esc(t.version)}</span>
             <span class="meta-pill">${t.totalLatencyMs} ms</span>
           </span>
         </summary>
@@ -514,7 +546,7 @@ function renderTracesTab() {
     .join('');
 }
 
-// Event Wiring
+// Tabs & segmented toggle
 document.querySelectorAll('.tab').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach((b) => b.classList.remove('active'));
@@ -536,20 +568,17 @@ document.querySelectorAll('[data-preset]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-preset]').forEach((c) => c.classList.remove('active'));
     btn.classList.add('active');
-    if (btn.dataset.preset === 'regional') {
-      $('dispatch-input').value = REGIONAL_PRESETS[activeLang] || REGIONAL_PRESETS.kn;
-    } else {
-      $('dispatch-input').value = PRESETS[btn.dataset.preset] || '';
-    }
+    $('dispatch-input').value =
+      btn.dataset.preset === 'regional' ? (REGIONAL_PRESETS[activeLang] || REGIONAL_PRESETS.kn) : (PRESETS[btn.dataset.preset] || '');
     $('dispatch-input').focus();
   });
 });
 
-// Voice-note input (free browser Web Speech API)
+// Voice Input
 $('btn-mic').addEventListener('click', () => {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    $('dispatch-error').textContent = 'Voice input requires Chrome or Edge (Web Speech API is not supported in this browser).';
+    $('dispatch-error').textContent = 'Voice input requires Chrome or Edge.';
     $('dispatch-error').classList.remove('hidden');
     return;
   }
@@ -562,54 +591,44 @@ $('btn-mic').addEventListener('click', () => {
   const meta = LANG_MAP[activeLang] || LANG_MAP.en;
   recognition.lang = meta.speechLocale;
   recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
   recognition.onstart = () => {
     isListening = true;
     $('btn-mic').classList.add('listening');
-    $('mic-label').textContent = `Listening (${meta.name})…`;
+    $('mic-label').textContent = (UI_COPY[activeLang] || UI_COPY.en).listening;
   };
   recognition.onresult = (event) => {
-    const transcript = event.results?.[0]?.[0]?.transcript || '';
-    if (transcript) {
-      $('dispatch-input').value = ($('dispatch-input').value ? `${$('dispatch-input').value} ` : '') + transcript;
-    }
+    const t = event.results?.[0]?.[0]?.transcript || '';
+    if (t) $('dispatch-input').value = ($('dispatch-input').value ? `${$('dispatch-input').value} ` : '') + t;
   };
   recognition.onerror = (event) => {
-    $('dispatch-error').textContent = `Voice input error: ${event.error}. Make sure microphone permission is allowed.`;
+    $('dispatch-error').textContent = `Voice error: ${event.error}. Check microphone permission.`;
     $('dispatch-error').classList.remove('hidden');
   };
   recognition.onend = () => {
     isListening = false;
     $('btn-mic').classList.remove('listening');
-    $('mic-label').textContent = 'Speak';
+    $('mic-label').textContent = (UI_COPY[activeLang] || UI_COPY.en).speak;
   };
   recognition.start();
 });
 
+// Run Dispatch
 $('btn-run-dispatch').addEventListener('click', async () => {
   const message = $('dispatch-input').value.trim();
   const errBox = $('dispatch-error');
   errBox.classList.add('hidden');
   if (!message) {
-    errBox.textContent = 'Please enter a household request message or pick a scenario chip.';
+    errBox.textContent = 'Please enter a household request or choose a sample.';
     errBox.classList.remove('hidden');
     return;
   }
   const btn = $('btn-run-dispatch');
   btn.disabled = true;
-  btn.textContent = 'Running Pipeline…';
   try {
     const commit = $('auto-commit').checked;
     const data = await api('/api/dispatch', {
       method: 'POST',
-      body: JSON.stringify({
-        message,
-        commit,
-        version: selectedVersion,
-        preferredLanguage: activeLang,
-        llmConfig,
-      }),
+      body: JSON.stringify({ message, commit, version: selectedVersion, preferredLanguage: activeLang, llmConfig }),
     });
     appState = data.state;
     renderAll();
@@ -619,80 +638,67 @@ $('btn-run-dispatch').addEventListener('click', async () => {
     errBox.classList.remove('hidden');
   } finally {
     btn.disabled = false;
-    btn.textContent = (UI_COPY[activeLang] || UI_COPY.en).runBtn;
   }
 });
 
 $('btn-commit-run').addEventListener('click', async () => {
   if (!lastRun) return;
-  const data = await api('/api/schedule/commit', {
-    method: 'POST',
-    body: JSON.stringify({ runId: lastRun.runId }),
-  });
+  const data = await api('/api/schedule/commit', { method: 'POST', body: JSON.stringify({ runId: lastRun.runId }) });
   appState = data.state;
   renderAll();
-  $('btn-commit-run').textContent = 'Committed ✓';
+  $('btn-commit-run').textContent = 'Committed';
   $('btn-commit-run').disabled = true;
 });
 
 $('btn-copy-digest').addEventListener('click', async () => {
   await navigator.clipboard.writeText($('resident-digest').textContent || '');
-  $('btn-copy-digest').textContent = 'Copied ✓';
+  $('btn-copy-digest').textContent = 'Copied';
   setTimeout(() => ($('btn-copy-digest').textContent = 'Copy Resident Update'), 1500);
+});
+
+// Manual Specific Slot Booking
+$('manual-book-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('mb-error').classList.add('hidden');
+  try {
+    const data = await api('/api/schedule/manual', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: $('mb-title').value.trim(),
+        category: $('mb-cat').value,
+        start: $('mb-start').value,
+        durationMinutes: Number($('mb-dur').value),
+        proId: $('mb-pro').value || undefined,
+      }),
+    });
+    appState = data.state;
+    renderAll();
+    e.target.reset();
+    $('mb-start').value = '12:30';
+    $('mb-dur').value = '60';
+  } catch (err) {
+    $('mb-error').textContent = err.message;
+    $('mb-error').classList.remove('hidden');
+  }
 });
 
 // Disruptions
 $('btn-sim-cancel').addEventListener('click', async () => {
-  const data = await api('/api/replan', {
-    method: 'POST',
-    body: JSON.stringify({ type: 'pro_cancelled', commit: true }),
-  });
-  appState = data.state;
-  renderAll();
-  renderReplanDiff(data.replan);
+  const data = await api('/api/replan', { method: 'POST', body: JSON.stringify({ type: 'pro_cancelled', commit: true }) });
+  appState = data.state; renderAll(); renderReplanDiff(data.replan);
 });
-
 $('btn-sim-overrun').addEventListener('click', async () => {
-  const data = await api('/api/replan', {
-    method: 'POST',
-    body: JSON.stringify({ type: 'task_overrun', extraMinutes: 30, commit: true }),
-  });
-  appState = data.state;
-  renderAll();
-  renderReplanDiff(data.replan);
+  const data = await api('/api/replan', { method: 'POST', body: JSON.stringify({ type: 'task_overrun', extraMinutes: 30, commit: true }) });
+  appState = data.state; renderAll(); renderReplanDiff(data.replan);
 });
-
 $('btn-sim-dropin').addEventListener('click', async () => {
-  const data = await api('/api/replan', {
-    method: 'POST',
-    body: JSON.stringify({ type: 'urgent_drop_in', commit: true }),
-  });
-  appState = data.state;
-  renderAll();
-  renderReplanDiff(data.replan);
+  const data = await api('/api/replan', { method: 'POST', body: JSON.stringify({ type: 'urgent_drop_in', commit: true }) });
+  appState = data.state; renderAll(); renderReplanDiff(data.replan);
 });
-
-$('btn-dismiss-replan').addEventListener('click', () => {
-  $('replan-panel').classList.add('hidden');
-});
+$('btn-dismiss-replan').addEventListener('click', () => $('replan-panel').classList.add('hidden'));
 
 // Dynamic click delegation
 document.body.addEventListener('click', async (e) => {
-  const inspectBlock = e.target.closest('[data-inspect-task]');
-  if (inspectBlock && appState) {
-    const task = appState.schedule.find((s) => s.taskId === inspectBlock.dataset.inspectTask);
-    if (task) {
-      $('tl-inspector').innerHTML = `
-        <div>
-          <strong style="color:var(--text);">${esc(task.title)}</strong>
-          <div style="font-size:12px;margin-top:2px;">⏱ ${esc(task.start)}–${esc(task.end)} · 👷 ${esc(task.proName || 'Unassigned')} · ${esc(task.category)} (${esc(task.urgency)}) ${task.proLanguage ? `· Pro language: ${esc(langLabel(task.proLanguage))}` : ''}</div>
-        </div>
-        ${statusBadge(task.status)}
-      `;
-    }
-    return;
-  }
-
   const target = e.target.closest('button');
   if (!target) return;
 
@@ -707,30 +713,20 @@ document.body.addEventListener('click', async (e) => {
     $('lang-modal').classList.add('hidden');
   } else if (target.dataset.toggleTask) {
     const data = await api(`/api/schedule/${encodeURIComponent(target.dataset.toggleTask)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: target.dataset.nextStatus }),
+      method: 'PATCH', body: JSON.stringify({ status: target.dataset.nextStatus }),
     });
-    appState = data.state;
-    renderAll();
+    appState = data.state; renderAll();
   } else if (target.dataset.deleteTask) {
-    const data = await api(`/api/schedule/${encodeURIComponent(target.dataset.deleteTask)}`, {
-      method: 'DELETE',
-    });
-    appState = data.state;
-    renderAll();
+    const data = await api(`/api/schedule/${encodeURIComponent(target.dataset.deleteTask)}`, { method: 'DELETE' });
+    appState = data.state; renderAll();
   } else if (target.dataset.togglePro) {
     const data = await api(`/api/pros/${encodeURIComponent(target.dataset.togglePro)}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ available: target.dataset.nextAvail === 'true' }),
+      method: 'PATCH', body: JSON.stringify({ available: target.dataset.nextAvail === 'true' }),
     });
-    appState = data.state;
-    renderAll();
+    appState = data.state; renderAll();
   } else if (target.dataset.deleteBlk) {
-    const data = await api(`/api/blackouts/${encodeURIComponent(target.dataset.deleteBlk)}`, {
-      method: 'DELETE',
-    });
-    appState = data.state;
-    renderAll();
+    const data = await api(`/api/blackouts/${encodeURIComponent(target.dataset.deleteBlk)}`, { method: 'DELETE' });
+    appState = data.state; renderAll();
   }
 });
 
@@ -746,9 +742,7 @@ $('blackout-form').addEventListener('submit', async (e) => {
         reason: $('blk-reason').value.trim(),
       }),
     });
-    appState = data.state;
-    renderAll();
-    e.target.reset();
+    appState = data.state; renderAll(); e.target.reset();
   } catch (err) {
     alert(err.message);
   }
@@ -757,17 +751,11 @@ $('blackout-form').addEventListener('submit', async (e) => {
 // Evals
 $('btn-run-eval').addEventListener('click', async () => {
   const btn = $('btn-run-eval');
-  btn.disabled = true;
-  btn.textContent = 'Running 30 Cases…';
+  btn.disabled = true; btn.textContent = 'Running 30 Cases…';
   try {
-    const data = await api('/api/eval/run', {
-      method: 'POST',
-      body: JSON.stringify({ llmConfig }),
-    });
-    renderEvals(data);
+    renderEvals(await api('/api/eval/run', { method: 'POST', body: JSON.stringify({ llmConfig }) }));
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Run Eval Suite';
+    btn.disabled = false; btn.textContent = (UI_COPY[activeLang] || UI_COPY.en).runEvalBtn;
   }
 });
 
@@ -775,46 +763,134 @@ $('eval-filters').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-filter]');
   if (!btn) return;
   document.querySelectorAll('#eval-filters .chip').forEach((c) => c.classList.remove('active'));
-  btn.classList.add('active');
-  evalFilter = btn.dataset.filter;
-  renderEvalTable();
+  btn.classList.add('active'); evalFilter = btn.dataset.filter; renderEvalTable();
 });
 
-// Reset
 $('btn-reset').addEventListener('click', async () => {
   appState = await api('/api/reset', { method: 'POST' });
-  $('replan-panel').classList.add('hidden');
-  renderAll();
+  $('replan-panel').classList.add('hidden'); renderAll();
 });
 
-// Modals
+// Language Modal
 $('btn-lang-modal').addEventListener('click', () => $('lang-modal').classList.remove('hidden'));
 $('btn-close-lang').addEventListener('click', () => $('lang-modal').classList.add('hidden'));
 
+// Location Modal (GPS + Search + Manual)
+function fillLocationForm(loc) {
+  $('home-name-input').value = loc?.label || appState?.householdName || 'My Home';
+  $('home-addr-input').value = loc?.addressLine || '';
+  $('home-landmark-input').value = loc?.landmark || '';
+  $('home-area-input').value = loc?.area || '';
+  $('home-city-input').value = loc?.city || appState?.neighborhood || '';
+  $('home-pin-input').value = loc?.pincode || '';
+  pendingCoords = { lat: loc?.lat ?? null, lng: loc?.lng ?? null, source: loc?.source || 'manual' };
+  const mapsUrl = loc?.mapsUrl || (loc?.lat != null && loc?.lng != null
+    ? `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([loc?.area, loc?.city].filter(Boolean).join(' ') || 'India')}`);
+  $('loc-maps-preview').href = mapsUrl;
+}
+
 $('btn-edit-home').addEventListener('click', () => {
-  if (appState) {
-    $('home-name-input').value = appState.householdName;
-    $('home-city-input').value = appState.neighborhood;
-  }
+  $('loc-status').textContent = '';
+  $('loc-results').classList.add('hidden');
+  fillLocationForm(appState?.location);
   $('home-modal').classList.remove('hidden');
 });
 const closeHome = () => $('home-modal').classList.add('hidden');
 $('btn-close-home').addEventListener('click', closeHome);
 $('btn-cancel-home').addEventListener('click', closeHome);
+
+$('btn-gps-loc').addEventListener('click', () => {
+  if (!navigator.geolocation) {
+    $('loc-status').textContent = 'Geolocation is not supported in this browser. Please search or enter manually.';
+    return;
+  }
+  $('loc-status').textContent = 'Detecting your current GPS location…';
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+      pendingCoords = { lat, lng, source: 'gps' };
+      $('loc-maps-preview').href = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+        const d = await res.json();
+        const a = d.address || {};
+        $('home-addr-input').value = [a.house_number, a.road].filter(Boolean).join(' ');
+        $('home-area-input').value = a.suburb || a.neighbourhood || '';
+        $('home-city-input').value = a.city || a.town || a.state_district || '';
+        $('home-pin-input').value = a.postcode || '';
+        $('loc-status').textContent = 'GPS location captured! Verify landmark so your worker can reach easily.';
+      } catch {
+        $('loc-status').textContent = `GPS coordinates saved (${lat.toFixed(4)}, ${lng.toFixed(4)}). Add flat/landmark below.`;
+      }
+    },
+    (err) => {
+      $('loc-status').textContent = `Could not access GPS (${err.message}). Use Search or enter your address manually.`;
+    },
+    { timeout: 10000 },
+  );
+});
+
+async function runLocationSearch() {
+  const q = $('loc-search-input').value.trim();
+  if (!q) return;
+  $('loc-status').textContent = 'Searching locations…';
+  try {
+    const data = await api(`/api/location/search?q=${encodeURIComponent(q)}`);
+    const box = $('loc-results');
+    if (!data.results?.length) {
+      box.classList.add('hidden');
+      $('loc-status').textContent = 'No exact match found — enter your address manually below.';
+      return;
+    }
+    $('loc-status').textContent = `Found ${data.results.length} place(s). Click one to autofill:`;
+    box.classList.remove('hidden');
+    box.innerHTML = data.results
+      .map((r, i) => `<button type="button" class="loc-result-item" data-loc-idx="${i}">${esc(r.displayName)}</button>`)
+      .join('');
+    box.onclick = (ev) => {
+      const item = ev.target.closest('[data-loc-idx]');
+      if (!item) return;
+      const picked = data.results[Number(item.dataset.locIdx)];
+      $('home-area-input').value = picked.area || '';
+      $('home-city-input').value = picked.city || '';
+      $('home-pin-input').value = picked.pincode || '';
+      pendingCoords = { lat: picked.lat, lng: picked.lng, source: 'search' };
+      $('loc-maps-preview').href = `https://www.google.com/maps/search/?api=1&query=${picked.lat},${picked.lng}`;
+      box.classList.add('hidden');
+      $('loc-status').textContent = 'Selected! Add flat number and landmark, then click Save Address.';
+    };
+  } catch (err) {
+    $('loc-status').textContent = `Search error: ${err.message}`;
+  }
+}
+$('btn-search-loc').addEventListener('click', runLocationSearch);
+$('loc-search-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); runLocationSearch(); }
+});
+
 $('home-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const data = await api('/api/settings', {
-    method: 'PATCH',
-    body: JSON.stringify({
-      householdName: $('home-name-input').value.trim(),
-      neighborhood: $('home-city-input').value.trim(),
-    }),
-  });
+  const payload = {
+    location: {
+      label: $('home-name-input').value.trim(),
+      addressLine: $('home-addr-input').value.trim(),
+      landmark: $('home-landmark-input').value.trim(),
+      area: $('home-area-input').value.trim(),
+      city: $('home-city-input').value.trim(),
+      pincode: $('home-pin-input').value.trim(),
+      lat: pendingCoords.lat,
+      lng: pendingCoords.lng,
+      source: pendingCoords.source,
+    },
+  };
+  const data = await api('/api/settings', { method: 'PATCH', body: JSON.stringify(payload) });
   appState = data.state;
   renderAll();
   closeHome();
 });
 
+// Engine Settings Modal
 function syncSettingsUI() {
   const p = $('cfg-provider').value;
   $('cfg-live-fields').classList.toggle('hidden', p === 'local');
@@ -823,7 +899,6 @@ function syncSettingsUI() {
   if (p === 'openai' && !$('cfg-baseurl').value) $('cfg-baseurl').value = 'https://api.openai.com/v1';
 }
 $('cfg-provider').addEventListener('change', syncSettingsUI);
-
 $('btn-settings').addEventListener('click', () => {
   $('cfg-provider').value = llmConfig.provider;
   $('cfg-apikey').value = llmConfig.apiKey;

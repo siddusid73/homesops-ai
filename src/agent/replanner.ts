@@ -83,6 +83,8 @@ export function replanForDisruption(state: AppState, event: DisruptionEvent): Re
       state.currentTime,
       state.householdName,
       true,
+      state.preferredLanguage,
+      state.location,
     );
 
     for (const newItem of reassigned) {
@@ -270,6 +272,8 @@ export function replanForDisruption(state: AppState, event: DisruptionEvent): Re
     state.currentTime,
     state.householdName,
     true,
+    state.preferredLanguage,
+    state.location,
   );
   const added = scheduled[0]!;
 

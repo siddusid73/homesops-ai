@@ -15,7 +15,35 @@ export type EngineMode = 'local' | 'gemini' | 'openai';
 
 export type PipelineVersion = 'v1-naive' | 'v2-guardrailed';
 
-export type LanguageCode = 'en' | 'hi' | 'kn' | 'te' | 'ta' | 'ml' | 'mr' | 'tcu';
+export type LanguageCode =
+  | 'en'
+  | 'hi'
+  | 'kn'
+  | 'te'
+  | 'ta'
+  | 'ml'
+  | 'mr'
+  | 'bn'
+  | 'gu'
+  | 'pa'
+  | 'or'
+  | 'as'
+  | 'ur'
+  | 'kok'
+  | 'tcu';
+
+export interface HomeLocation {
+  label: string;
+  addressLine: string;
+  landmark: string;
+  area: string;
+  city: string;
+  pincode: string;
+  lat: number | null;
+  lng: number | null;
+  mapsUrl: string;
+  source: 'gps' | 'search' | 'manual';
+}
 
 export interface LLMConfig {
   provider: EngineMode;
@@ -38,6 +66,7 @@ export interface Professional {
   preferredLanguage: LanguageCode;
   available: boolean;
   phoneMask: string;
+  hourlyRateInr: number;
 }
 
 export interface BlackoutWindow {
@@ -84,9 +113,12 @@ export interface ScheduledTask {
   proName: string | null;
   proLanguage: LanguageCode | null;
   residentLanguage: LanguageCode;
+  dispatchTier: 'language_matched' | 'fallback_any_language' | 'unassigned';
   start: string; // "HH:MM"
   end: string;   // "HH:MM"
   estimatedMinutes: number;
+  estimatedCostInr: number;
+  arrivalOtp: string | null;
   safetyFlags: string[];
   safetyOverride: boolean;
   conflictsAvoided: string[];
@@ -157,6 +189,7 @@ export interface ReplanResult {
 export interface AppState {
   householdName: string;
   neighborhood: string;
+  location: HomeLocation;
   preferredLanguage: LanguageCode;
   currentTime: string; // "HH:MM"
   professionals: Professional[];

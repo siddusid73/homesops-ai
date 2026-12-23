@@ -112,6 +112,38 @@ describe('HomeOps AI core pipeline', () => {
     assert.equal(tuluSmoke.detectedLanguage, 'tcu');
     assert.equal(tuluSmoke.tasks[0]?.urgency, 'critical');
   });
+
+  it('uses two-tier language-first worker priority and falls back cleanly', async () => {
+    const base = { ...loadSeedState(), schedule: [], currentTime: '09:00' };
+    // Tier 1: Telugu cooking request -> should assign Telugu-speaking cook (Srilakshmi Rao)
+    const tier1 = await runHomeOpsPipeline(
+      'Ivvala vanta cheyandi please.',
+      base,
+      { provider: 'local' },
+      'v2-guardrailed',
+    );
+    assert.equal(tier1.assignments[0]?.dispatchTier, 'language_matched');
+    assert.equal(tier1.assignments[0]?.proLanguage, 'te');
+    assert.ok(tier1.assignments[0]?.arrivalOtp);
+    assert.ok((tier1.assignments[0]?.estimatedCostInr ?? 0) > 0);
+    assert.ok(tier1.assignments[0]?.proMessage?.includes('maps'));
+
+    // Tier 2: Disable Telugu cooks -> should fall back to another skilled cook cleanly
+    const noTeluguCook = {
+      ...base,
+      professionals: base.professionals.map((p) =>
+        p.preferredLanguage === 'te' ? { ...p, available: false } : p,
+      ),
+    };
+    const tier2 = await runHomeOpsPipeline(
+      'Ivvala vanta cheyandi please.',
+      noTeluguCook,
+      { provider: 'local' },
+      'v2-guardrailed',
+    );
+    assert.equal(tier2.assignments[0]?.dispatchTier, 'fallback_any_language');
+    assert.ok(tier2.assignments[0]?.proId !== null);
+  });
 });
 
 describe('Golden evaluation suite', () => {

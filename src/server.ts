@@ -5,13 +5,19 @@ import { randomUUID } from 'node:crypto';
 import type {
   BlackoutWindow,
   DisruptionEvent,
+  HomeLocation,
   LanguageCode,
   LLMConfig,
   PipelineVersion,
+  TaskCategory,
+  TaskUrgency,
 } from './types.ts';
+import { buildLocationSummary, formatProMessage, formatResidentMessage } from './agent/language.ts';
 import { resolveEnvLLMConfig } from './agent/llm.ts';
 import { runHomeOpsPipeline } from './agent/pipeline.ts';
 import { replanForDisruption } from './agent/replanner.ts';
+import { proSpeaksLanguage } from './agent/scheduler.ts';
+import { rangesOverlap, toHHMM, toMinutes } from './agent/safety.ts';
 import { runEvalSuite } from './eval/harness.ts';
 import { ROOT_DIR, loadState, resetState, saveState } from './store.ts';
 
@@ -245,12 +251,13 @@ const server = createServer(async (req, res) => {
       return sendJSON(res, 200, { state });
     }
 
-    // Update household profile (name, city/neighborhood, preferred language)
+    // Update household profile (name, city/neighborhood, preferred language, full location)
     if (method === 'PATCH' && pathname === '/api/settings') {
       const body = await readJSONBody<{
         householdName?: string;
         neighborhood?: string;
         preferredLanguage?: LanguageCode;
+        location?: Partial<HomeLocation>;
       }>(req);
       const state = loadState();
       if (typeof body.householdName === 'string' && body.householdName.trim()) {
@@ -262,8 +269,212 @@ const server = createServer(async (req, res) => {
       if (body.preferredLanguage) {
         state.preferredLanguage = body.preferredLanguage;
       }
+      if (body.location) {
+        const merged: HomeLocation = {
+          label: (body.location.label ?? state.location?.label ?? state.householdName).trim().slice(0, 60),
+          addressLine: (body.location.addressLine ?? '').trim().slice(0, 140),
+          landmark: (body.location.landmark ?? '').trim().slice(0, 100),
+          area: (body.location.area ?? '').trim().slice(0, 80),
+          city: (body.location.city ?? state.neighborhood).trim().slice(0, 60),
+          pincode: (body.location.pincode ?? '').trim().slice(0, 10),
+          lat: typeof body.location.lat === 'number' ? body.location.lat : null,
+          lng: typeof body.location.lng === 'number' ? body.location.lng : null,
+          mapsUrl: '',
+          source: body.location.source ?? 'manual',
+        };
+        merged.mapsUrl = buildLocationSummary(merged, state.householdName).mapsUrl;
+        state.location = merged;
+        if (merged.label) state.householdName = merged.label;
+        if (merged.area || merged.city) {
+          state.neighborhood = [merged.area, merged.city].filter(Boolean).join(', ');
+        }
+      }
       saveState(state);
       return sendJSON(res, 200, { state });
+    }
+
+    // Location search proxy (Nominatim when online + built-in Indian cities fallback)
+    if (method === 'GET' && pathname === '/api/location/search') {
+      const q = (url.searchParams.get('q') ?? '').trim();
+      if (!q) return sendJSON(res, 200, { results: [] });
+
+      const OFFLINE_PLACES = [
+        { displayName: 'Koramangala, Bengaluru, Karnataka 560034', area: 'Koramangala', city: 'Bengaluru', pincode: '560034', lat: 12.9352, lng: 77.6245 },
+        { displayName: 'Indiranagar, Bengaluru, Karnataka 560038', area: 'Indiranagar', city: 'Bengaluru', pincode: '560038', lat: 12.9784, lng: 77.6408 },
+        { displayName: 'Whitefield, Bengaluru, Karnataka 560066', area: 'Whitefield', city: 'Bengaluru', pincode: '560066', lat: 12.9698, lng: 77.75 },
+        { displayName: 'HSR Layout, Bengaluru, Karnataka 560102', area: 'HSR Layout', city: 'Bengaluru', pincode: '560102', lat: 12.9121, lng: 77.6446 },
+        { displayName: 'Banjara Hills, Hyderabad, Telangana 500034', area: 'Banjara Hills', city: 'Hyderabad', pincode: '500034', lat: 17.4156, lng: 78.4347 },
+        { displayName: 'Madhapur, Hyderabad, Telangana 500081', area: 'Madhapur', city: 'Hyderabad', pincode: '500081', lat: 17.4483, lng: 78.3915 },
+        { displayName: 'Adyar, Chennai, Tamil Nadu 600020', area: 'Adyar', city: 'Chennai', pincode: '600020', lat: 13.0012, lng: 80.2565 },
+        { displayName: 'Bandra West, Mumbai, Maharashtra 400050', area: 'Bandra West', city: 'Mumbai', pincode: '400050', lat: 19.0596, lng: 72.8295 },
+        { displayName: 'Koregaon Park, Pune, Maharashtra 411001', area: 'Koregaon Park', city: 'Pune', pincode: '411001', lat: 18.5362, lng: 73.8939 },
+        { displayName: 'Edappally, Kochi, Kerala 682024', area: 'Edappally', city: 'Kochi', pincode: '682024', lat: 10.0261, lng: 76.3125 },
+        { displayName: 'Kadri, Mangaluru, Karnataka 575002', area: 'Kadri', city: 'Mangaluru', pincode: '575002', lat: 12.8886, lng: 74.8559 },
+        { displayName: 'Salt Lake, Kolkata, West Bengal 700091', area: 'Salt Lake', city: 'Kolkata', pincode: '700091', lat: 22.5867, lng: 88.4178 },
+        { displayName: 'Navrangpura, Ahmedabad, Gujarat 380009', area: 'Navrangpura', city: 'Ahmedabad', pincode: '380009', lat: 23.0365, lng: 72.5611 },
+        { displayName: 'Model Town, Chandigarh 160015', area: 'Model Town', city: 'Chandigarh', pincode: '160015', lat: 30.7333, lng: 76.7794 },
+        { displayName: 'Saheed Nagar, Bhubaneswar, Odisha 751007', area: 'Saheed Nagar', city: 'Bhubaneswar', pincode: '751007', lat: 20.2906, lng: 85.8453 },
+        { displayName: 'Panaji, Goa 403001', area: 'Panaji', city: 'Goa', pincode: '403001', lat: 15.4909, lng: 73.8278 },
+      ];
+
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const r = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=6&q=${encodeURIComponent(q)}`,
+          {
+            headers: { 'User-Agent': 'HomeOpsAI-LocalDemo/1.0' },
+            signal: ctrl.signal,
+          },
+        );
+        clearTimeout(timer);
+        if (r.ok) {
+          const raw = (await r.json()) as {
+            display_name: string;
+            lat: string;
+            lon: string;
+            address?: Record<string, string>;
+          }[];
+          const results = raw.map((item) => ({
+            displayName: item.display_name,
+            area: item.address?.suburb || item.address?.neighbourhood || item.address?.road || '',
+            city: item.address?.city || item.address?.town || item.address?.state_district || '',
+            pincode: item.address?.postcode || '',
+            lat: Number(item.lat),
+            lng: Number(item.lon),
+          }));
+          if (results.length > 0) return sendJSON(res, 200, { results, source: 'nominatim' });
+        }
+      } catch {
+        // Gracefully fall back to curated Indian neighborhoods when offline
+      }
+
+      const ql = q.toLowerCase();
+      const filtered = OFFLINE_PLACES.filter((p) => p.displayName.toLowerCase().includes(ql));
+      return sendJSON(res, 200, { results: filtered, source: 'local_directory' });
+    }
+
+    // Specific manual booking (customer picks exact time, duration, trade, and optional worker)
+    if (method === 'POST' && pathname === '/api/schedule/manual') {
+      const body = await readJSONBody<{
+        title?: string;
+        category?: TaskCategory;
+        urgency?: TaskUrgency;
+        start?: string;
+        durationMinutes?: number;
+        proId?: string;
+      }>(req);
+
+      const title = (body.title ?? '').trim();
+      const category = (body.category ?? 'cleaning') as TaskCategory;
+      const urgency = (body.urgency ?? 'medium') as TaskUrgency;
+      const start = body.start ?? '10:00';
+      const duration = Math.max(15, Math.min(240, Number(body.durationMinutes ?? 60)));
+
+      if (!title) return sendJSON(res, 400, { error: 'Please describe the issue or task.' });
+      if (!/^\d{2}:\d{2}$/.test(start)) return sendJSON(res, 400, { error: 'Invalid start time.' });
+
+      const state = loadState();
+      const startMin = toMinutes(start);
+      const endMin = startMin + duration;
+      const end = toHHMM(endMin);
+
+      // Check blackout warning
+      const hitBlackout = state.blackouts.find((b) =>
+        rangesOverlap(startMin, endMin, toMinutes(b.start), toMinutes(b.end)),
+      );
+      if (hitBlackout && urgency !== 'critical') {
+        return sendJSON(res, 409, {
+          error: `Selected time ${start}–${end} overlaps your busy block "${hitBlackout.label}" (${hitBlackout.start}–${hitBlackout.end}). Pick another time or remove the busy block.`,
+        });
+      }
+
+      let pickedPro = body.proId ? state.professionals.find((p) => p.id === body.proId && p.available) : undefined;
+      let dispatchTier: 'language_matched' | 'fallback_any_language' | 'unassigned' = 'unassigned';
+
+      if (pickedPro) {
+        const clash = state.schedule.find(
+          (s) => s.proId === pickedPro!.id && s.status !== 'completed' && rangesOverlap(startMin, endMin, toMinutes(s.start) - 15, toMinutes(s.end) + 15),
+        );
+        if (clash) {
+          return sendJSON(res, 409, {
+            error: `${pickedPro.name} is already booked from ${clash.start}–${clash.end}. Choose another slot or leave worker on Auto-assign.`,
+          });
+        }
+        dispatchTier = proSpeaksLanguage(pickedPro, state.preferredLanguage) ? 'language_matched' : 'fallback_any_language';
+      } else {
+        // Auto-pick best skilled free worker at exact requested time (language-first!)
+        const candidates = state.professionals.filter((p) => {
+          if (!p.available || !p.skills.includes(category)) return false;
+          if (toMinutes(p.shiftStart) > startMin || toMinutes(p.shiftEnd) < endMin) return false;
+          return !state.schedule.some(
+            (s) => s.proId === p.id && s.status !== 'completed' && rangesOverlap(startMin, endMin, toMinutes(s.start) - 15, toMinutes(s.end) + 15),
+          );
+        });
+        const langFirst = candidates.filter((p) => proSpeaksLanguage(p, state.preferredLanguage));
+        pickedPro = (langFirst[0] ?? candidates[0]);
+        dispatchTier = langFirst[0] ? 'language_matched' : candidates[0] ? 'fallback_any_language' : 'unassigned';
+      }
+
+      const taskId = `manual-${randomUUID().slice(0, 6)}`;
+      const loc = buildLocationSummary(state.location, state.householdName);
+      const otp = pickedPro ? String(1000 + (Math.floor(Math.random() * 9000))) : null;
+      const cost = pickedPro ? Math.ceil(((pickedPro.hourlyRateInr || 299) * duration) / 60 / 10) * 10 : 0;
+
+      const scheduledItem = {
+        taskId,
+        title,
+        category,
+        urgency,
+        status: (pickedPro ? (urgency === 'critical' ? 'escalated' : 'scheduled') : 'unassigned') as 'scheduled' | 'escalated' | 'unassigned',
+        proId: pickedPro?.id ?? null,
+        proName: pickedPro?.name ?? null,
+        proLanguage: pickedPro?.preferredLanguage ?? null,
+        residentLanguage: state.preferredLanguage,
+        dispatchTier,
+        start,
+        end,
+        estimatedMinutes: duration,
+        estimatedCostInr: cost,
+        arrivalOtp: otp,
+        safetyFlags: [],
+        safetyOverride: false,
+        conflictsAvoided: ['Booked at customer-selected exact time'],
+        scoreBreakdown: null,
+        reasoning: pickedPro
+          ? `Specifically booked for ${start}–${end} (${dispatchTier === 'language_matched' ? 'matched customer language' : 'available specialist'}).`
+          : `No skilled worker free at exact time ${start}–${end}.`,
+        residentMessage: formatResidentMessage(state.preferredLanguage, {
+          isCritical: urgency === 'critical',
+          proName: pickedPro?.name ?? null,
+          title,
+          category,
+          urgency,
+          start,
+          end,
+          estimatedCostInr: cost,
+          arrivalOtp: otp,
+        }),
+        proMessage: pickedPro
+          ? formatProMessage(pickedPro.preferredLanguage, {
+              isCritical: urgency === 'critical',
+              proFirstName: pickedPro.name.split(' ')[0]!,
+              locationLabel: loc.label,
+              mapsUrl: loc.mapsUrl,
+              title,
+              start,
+              end,
+              estimatedMinutes: duration,
+              safetyFlags: [],
+            })
+          : null,
+        createdAt: new Date().toISOString(),
+      };
+
+      state.schedule.push(scheduledItem);
+      state.schedule.sort((a, b) => a.start.localeCompare(b.start));
+      saveState(state);
+      return sendJSON(res, 201, { item: scheduledItem, state });
     }
 
     // Golden AI Evaluation Suite (v1 naive vs v2 guardrailed / live LLM)

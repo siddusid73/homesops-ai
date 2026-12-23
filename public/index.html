@@ -14,16 +14,16 @@
         <div class="brand-mark" aria-hidden="true">H</div>
         <div>
           <div class="brand-title">HomeOps <span class="accent">AI</span></div>
-          <button type="button" class="brand-sub-btn" id="btn-edit-home" title="Edit home name & city">
+          <button type="button" class="brand-sub-btn" id="btn-edit-home" title="Set GPS, search, or manual address">
+            <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
             <span id="household-label">My Home · Bengaluru</span>
-            <span style="opacity:0.7;">✎</span>
           </button>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <button class="engine-pill" id="btn-lang-modal" type="button" title="Choose your preferred language">
-          <span aria-hidden="true">🌐</span>
+        <button class="engine-pill" id="btn-lang-modal" type="button" title="Choose your language (15 Indian languages)">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
           <span id="lang-pill-text">English</span>
           <span class="chevron">▾</span>
         </button>
@@ -32,26 +32,26 @@
           <span id="engine-pill-text">Built-in Local Mode</span>
           <span class="chevron">▾</span>
         </button>
-        <button class="btn btn-ghost btn-sm" id="btn-reset" type="button">Reset Demo</button>
+        <button class="btn btn-ghost btn-sm" id="btn-reset" type="button" data-i18n="resetDemo">Reset Demo</button>
       </div>
     </header>
 
     <!-- First-open Language Onboarding Strip -->
     <div id="lang-onboarding" class="lang-banner hidden">
       <div>
-        <strong style="font-size:13.5px;">Choose your language — English · हिन्दी · Mother Tongue</strong>
-        <div class="muted" style="font-size:12px;">We auto-detect the language of every message you type or speak, and send pro dispatch updates in each pro’s own language.</div>
+        <strong style="font-size:13.5px;" data-i18n="onboardHeading">Choose your language — English · हिन्दी · Mother Tongue</strong>
+        <div class="muted" style="font-size:12px;" data-i18n="onboardSub">The interface, confirmations, and worker priority adapt automatically. Workers who speak your language are notified first.</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;" id="lang-quick-pills"></div>
     </div>
 
     <!-- Navigation Tabs -->
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="dispatch" role="tab" type="button">Dispatch Agent</button>
-      <button class="tab" data-tab="schedule" role="tab" type="button">Schedule &amp; Re-plan <span class="tab-badge" id="badge-schedule">0</span></button>
-      <button class="tab" data-tab="roster" role="tab" type="button">Roster &amp; Blackouts</button>
-      <button class="tab" data-tab="evals" role="tab" type="button">AI Evals Lab</button>
-      <button class="tab" data-tab="traces" role="tab" type="button">Trace Log <span class="tab-badge" id="badge-traces">0</span></button>
+      <button class="tab active" data-tab="dispatch" role="tab" type="button"><span data-i18n="tabDispatch">Dispatch Agent</span></button>
+      <button class="tab" data-tab="schedule" role="tab" type="button"><span data-i18n="tabSchedule">Schedule &amp; Book</span> <span class="tab-badge" id="badge-schedule">0</span></button>
+      <button class="tab" data-tab="roster" role="tab" type="button"><span data-i18n="tabRoster">Workers &amp; Busy Hours</span></button>
+      <button class="tab" data-tab="evals" role="tab" type="button"><span data-i18n="tabEvals">AI Evals Lab</span></button>
+      <button class="tab" data-tab="traces" role="tab" type="button"><span data-i18n="tabTraces">Activity Log</span> <span class="tab-badge" id="badge-traces">0</span></button>
     </nav>
 
     <!-- Main Content -->
@@ -59,12 +59,11 @@
       <!-- TAB 1: Dispatch Agent -->
       <section class="panel active" id="tab-dispatch">
         <div class="grid-2col">
-          <!-- Left: Input Composer -->
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 id="composer-title">Incoming Household Request</h2>
-                <p class="muted" id="composer-sub">Type or speak in English, Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, or Tulu (native script or Romanized).</p>
+                <h2 data-i18n="composerTitle">Incoming Household Request</h2>
+                <p class="muted" data-i18n="composerSub">Type or speak in any major Indian language. Workers speaking your language are prioritized first; if unavailable, the best free specialist is assigned.</p>
               </div>
               <div class="segmented" aria-label="Pipeline version">
                 <button type="button" class="seg-btn active" data-version="v2-guardrailed">v2 Guardrailed</button>
@@ -73,8 +72,8 @@
             </div>
 
             <div class="preset-row">
-              <span class="preset-label">Try scenario:</span>
-              <button type="button" class="chip active" id="chip-regional" data-preset="regional">Regional Sample</button>
+              <span class="preset-label">Samples:</span>
+              <button type="button" class="chip active" id="chip-regional" data-preset="regional" data-i18n="regionalSample">Regional Sample</button>
               <button type="button" class="chip" data-preset="hinglish">Hinglish Multi-Task</button>
               <button type="button" class="chip" data-preset="weekend">Weekend Guest Prep</button>
               <button type="button" class="chip chip-danger" data-preset="safety">Burning Smell Alert</button>
@@ -82,24 +81,21 @@
             </div>
 
             <div class="textarea-wrap">
-              <textarea
-                id="dispatch-input"
-                rows="4"
-                placeholder="e.g. Guest bathroom tap is leaking, or type in Hindi / ಕನ್ನಡ / తెలుగు / தமிழ் / മലയാളം / मराठी / ತುಳು..."
-              ></textarea>
-              <button type="button" class="mic-btn" id="btn-mic" title="Speak your request using browser Speech Recognition">
-                <span aria-hidden="true">🎤</span>
-                <span id="mic-label">Speak</span>
+              <textarea id="dispatch-input" rows="4" placeholder="Describe your home issue..."></textarea>
+              <button type="button" class="mic-btn" id="btn-mic" title="Voice input using your selected language">
+                <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                <span id="mic-label" data-i18n="speak">Speak</span>
               </button>
             </div>
 
             <div class="composer-footer">
               <label class="checkbox-label">
                 <input type="checkbox" id="auto-commit" />
-                <span id="auto-commit-label">Auto-commit to today’s schedule</span>
+                <span data-i18n="autoCommit">Add directly to today’s schedule</span>
               </label>
               <button type="button" class="btn btn-primary" id="btn-run-dispatch">
-                Run Dispatch Agent →
+                <span id="run-btn-text" data-i18n="runBtn">Run Dispatch Agent</span>
+                <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </button>
             </div>
 
@@ -107,26 +103,24 @@
             <div id="dispatch-fallback" class="alert alert-warn hidden"></div>
           </div>
 
-          <!-- Right: Live 4-Stage Pipeline Trace -->
           <div class="card">
             <div class="card-header">
               <div>
-                <h2>Observable Agent Pipeline</h2>
-                <p class="muted">Intent &amp; language detection run first; deterministic code enforces safety hazards and hard scheduling rules.</p>
+                <h2 data-i18n="pipelineTitle">Observable Agent Pipeline</h2>
+                <p class="muted" data-i18n="pipelineSub">Language &amp; intent are detected first; deterministic code enforces safety hazards, busy hours, and language-first worker priority.</p>
               </div>
               <span class="meta-pill" id="pipeline-latency">Idle</span>
             </div>
 
             <div id="pipeline-empty" class="empty-state">
-              <div class="empty-icon">⚡</div>
-              <div>Run a request to inspect the 4-stage trace, detected language, safety guardrails, pro matching score, and cross-language WhatsApp drafts.</div>
+              <svg class="svg-ico" style="width:28px;height:28px;margin-bottom:8px;color:var(--emerald);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <div>Run a request to inspect language detection, safety guardrails, Tier-1 language-matched worker assignment, Arrival OTP, estimated ₹ cost, and directions link.</div>
             </div>
 
             <div id="pipeline-trace-list" class="trace-list hidden"></div>
           </div>
         </div>
 
-        <!-- Output Section -->
         <div id="dispatch-output" class="hidden">
           <div class="output-banner" id="output-banner">
             <div>
@@ -140,15 +134,13 @@
 
           <div class="grid-2col" style="margin-top: 16px;">
             <div class="card">
-              <div class="card-header">
-                <h3>Structured Tasks &amp; Pro Matching</h3>
-              </div>
+              <div class="card-header"><h3>Structured Tasks, Cost &amp; Worker Match</h3></div>
               <div id="assignments-list" class="stack-md"></div>
             </div>
 
             <div class="card">
               <div class="card-header">
-                <h3>Cross-Language WhatsApp Drafts</h3>
+                <h3>Cross-Language Dispatch Messages</h3>
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-digest">Copy Resident Update</button>
               </div>
               <div class="msg-block">
@@ -161,36 +153,70 @@
         </div>
       </section>
 
-      <!-- TAB 2: Schedule & Re-plan -->
+      <!-- TAB 2: Schedule & Book -->
       <section class="panel" id="tab-schedule">
+        <!-- Direct Specific Slot Booking -->
+        <div class="card" style="margin-bottom: 16px;">
+          <div class="card-header">
+            <div>
+              <h2 data-i18n="manualBookTitle">Book a Specific Time Slot</h2>
+              <p class="muted" data-i18n="manualBookSub">Pick an exact time, trade, and optional preferred worker (or let the system prioritize workers who speak your language).</p>
+            </div>
+          </div>
+          <form id="manual-book-form" class="manual-book-grid">
+            <label class="field"><span>Issue / Task</span><input type="text" id="mb-title" placeholder="e.g. Bathroom tap repair" required /></label>
+            <label class="field"><span>Service</span>
+              <select id="mb-cat">
+                <option value="plumbing">Plumbing</option>
+                <option value="electrical">Electrical</option>
+                <option value="cleaning">Cleaning</option>
+                <option value="cooking">Cooking</option>
+                <option value="appliance">Appliance</option>
+                <option value="errand">Errand</option>
+              </select>
+            </label>
+            <label class="field"><span>Start Time</span><input type="time" id="mb-start" value="12:30" required /></label>
+            <label class="field"><span>Duration</span>
+              <select id="mb-dur">
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60" selected>60 min</option>
+                <option value="90">90 min</option>
+              </select>
+            </label>
+            <label class="field"><span>Preferred Worker</span>
+              <select id="mb-pro"><option value="">Auto (Language-First)</option></select>
+            </label>
+            <button type="submit" class="btn btn-primary" data-i18n="manualBookBtn" style="height:38px;">Schedule Visit</button>
+          </form>
+          <div id="mb-error" class="alert alert-danger hidden"></div>
+        </div>
+
+        <!-- Visual Timeline -->
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>Today's Dispatch Timeline</h2>
-              <p class="muted">Hover or click any visit block to inspect full details. Shaded amber bands are protected WFH blackout windows.</p>
+              <h2 data-i18n="timelineTitle">Today’s Schedule Timeline</h2>
+              <p class="muted" data-i18n="timelineSub">Hover over any time block to see the full issue and worker details. Yellow striped bands mark your Busy / Do-Not-Disturb hours (workers are never booked there unless it is a safety emergency).</p>
             </div>
             <div class="disruption-bar">
               <span class="preset-label">Simulate disruption:</span>
               <button type="button" class="btn btn-ghost btn-sm" id="btn-sim-cancel">Pro Calls in Sick</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-sim-overrun">Task Overruns +30m</button>
-              <button type="button" class="btn btn-danger-outline btn-sm" id="btn-sim-dropin">Sudden Pipe Burst</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-sim-overrun">Overruns +30m</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" id="btn-sim-dropin">Pipe Burst Alert</button>
             </div>
           </div>
 
           <div class="timeline-legend">
-            <span><i class="legend-swatch sw-scheduled"></i> Scheduled</span>
-            <span><i class="legend-swatch sw-escalated"></i> Critical / Escalated</span>
-            <span><i class="legend-swatch sw-blackout"></i> WFH Blackout Window</span>
-            <span><i class="legend-swatch sw-completed"></i> Completed</span>
+            <span><i class="legend-swatch sw-scheduled"></i> <span data-i18n="legendScheduled">Scheduled</span></span>
+            <span><i class="legend-swatch sw-escalated"></i> <span data-i18n="legendEscalated">Safety Alert</span></span>
+            <span><i class="legend-swatch sw-blackout"></i> <span data-i18n="legendBusy">Busy / Do-Not-Disturb</span></span>
+            <span><i class="legend-swatch sw-completed"></i> <span data-i18n="legendCompleted">Completed</span></span>
           </div>
 
           <div class="timeline-wrap" id="timeline-wrap"></div>
-          <div class="tl-inspector" id="tl-inspector">
-            <span>Click any colored slot on the timeline above to inspect its exact time, assigned pro, language, and constraints honored.</span>
-          </div>
         </div>
 
-        <!-- Replan Diff Callout -->
         <div id="replan-panel" class="card hidden" style="margin-top: 16px;">
           <div class="card-header">
             <div>
@@ -209,23 +235,20 @@
           </div>
         </div>
 
-        <!-- Schedule Cards -->
         <div class="card" style="margin-top: 16px;">
-          <div class="card-header">
-            <h3>Active Visits</h3>
-          </div>
+          <div class="card-header"><h3 data-i18n="activeVisitsTitle">Active Visits &amp; Arrival OTP</h3></div>
           <div id="schedule-list" class="stack-sm"></div>
         </div>
       </section>
 
-      <!-- TAB 3: Roster & Blackouts -->
+      <!-- TAB 3: Workers & Busy Hours -->
       <section class="panel" id="tab-roster">
         <div class="grid-2col">
           <div class="card">
             <div class="card-header">
               <div>
-                <h2>Service Pro Roster</h2>
-                <p class="muted">Pros carry their own preferred dispatch language. Toggle availability to test live re-matching.</p>
+                <h2 data-i18n="rosterTitle">Service Workers Roster</h2>
+                <p class="muted" data-i18n="rosterSub">Each worker carries skills, shift timings, hourly rate (₹), and preferred language. Toggle availability to test live re-matching.</p>
               </div>
             </div>
             <div id="roster-list" class="stack-sm"></div>
@@ -234,15 +257,13 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2>Household Blackout Windows</h2>
-                <p class="muted">Quiet hours and WFH calls protected as hard constraints by the solver.</p>
+                <h2 data-i18n="blackoutTitle">Busy / Do-Not-Disturb Hours</h2>
+                <p class="muted" data-i18n="blackoutSub">Yellow striped hours on your timeline — meetings, naps, or quiet hours protected from routine visits.</p>
               </div>
             </div>
-
             <div id="blackouts-list" class="stack-sm"></div>
-
             <form id="blackout-form" class="form-grid">
-              <div class="form-title">Add Blackout Window</div>
+              <div class="form-title">Add Busy / Quiet Hour</div>
               <input type="text" id="blk-label" placeholder="e.g. Client Demo Call" required />
               <div class="form-row-2">
                 <input type="time" id="blk-start" value="16:00" required />
@@ -260,27 +281,22 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>Golden Evaluation Suite (30 Multilingual Cases)</h2>
-              <p class="muted">Benchmarks <strong>v1 Naive Baseline</strong> against <strong>v2 Guardrailed Agent</strong> across English, Hinglish, Kannada, Telugu, Tamil, Malayalam, Marathi, Tulu, safety hazards, and adversarial prompt injections.</p>
+              <h2 data-i18n="evalTitle">Golden Evaluation Suite (30 Multilingual Cases)</h2>
+              <p class="muted" data-i18n="evalSub">Compares v1 Naive Baseline vs v2 Guardrailed Agent across English, Hinglish, regional scripts, safety emergencies, and prompt-injection tests.</p>
             </div>
-            <button type="button" class="btn btn-primary" id="btn-run-eval">
-              Run Eval Suite
-            </button>
+            <button type="button" class="btn btn-primary" id="btn-run-eval" data-i18n="runEvalBtn">Run Eval Suite</button>
           </div>
 
           <div id="eval-empty" class="empty-state">
-            <div class="empty-icon">🧪</div>
             <div>Click <strong>Run Eval Suite</strong> to compare safety recall, category accuracy, task splitting, constraint satisfaction, and weighted score side-by-side.</div>
           </div>
 
           <div id="eval-results" class="hidden">
             <div class="eval-kpi-grid" id="eval-kpi-grid"></div>
-
             <div class="card-inset" style="margin-top: 16px;">
               <h3>Metric Comparison (v1 Naive vs v2 Guardrailed)</h3>
               <div id="eval-bars" class="bars-wrap"></div>
             </div>
-
             <div class="eval-table-header">
               <h3>Per-Case Breakdown</h3>
               <div class="filter-row" id="eval-filters">
@@ -293,19 +309,10 @@
                 <button type="button" class="chip" data-filter="failed">Failed Only</button>
               </div>
             </div>
-
             <div class="table-wrap">
               <table class="eval-table">
                 <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Case</th>
-                    <th>Tag</th>
-                    <th>v1 Naive</th>
-                    <th>v2 Guardrailed</th>
-                    <th>v2 Predicted</th>
-                    <th>Latency</th>
-                  </tr>
+                  <tr><th>ID</th><th>Case</th><th>Tag</th><th>v1 Naive</th><th>v2 Guardrailed</th><th>v2 Predicted</th><th>Latency</th></tr>
                 </thead>
                 <tbody id="eval-table-body"></tbody>
               </table>
@@ -319,8 +326,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>Agent Run Audit Log</h2>
-              <p class="muted">Inspect full structured execution traces persisted across restarts.</p>
+              <h2 data-i18n="traceTitle">Agent Run Audit Log</h2>
+              <p class="muted" data-i18n="traceSub">Inspect structured decisions, language detection method, and latency for every run.</p>
             </div>
           </div>
           <div id="traces-list" class="stack-sm"></div>
@@ -329,13 +336,16 @@
     </main>
   </div>
 
-  <!-- Language Picker Modal -->
+  <!-- Floating Timeline Hover Popover -->
+  <div id="tl-popover" class="tl-popover hidden"></div>
+
+  <!-- Language Picker Modal (All 15 Indian Languages) -->
   <div class="modal-backdrop hidden" id="lang-modal">
-    <div class="modal">
+    <div class="modal" style="max-width:600px;">
       <div class="card-header">
         <div>
-          <h3>Select Your Language</h3>
-          <p class="muted">Sets UI labels, default resident messages, speech locale, and regional presets. Incoming messages are also auto-detected.</p>
+          <h3>Select Your Language (15 Indian Languages)</h3>
+          <p class="muted">Updates the interface, confirmations, voice locale, and gives first priority to workers who speak your language.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-close-lang">✕</button>
       </div>
@@ -343,38 +353,45 @@
     </div>
   </div>
 
-  <!-- Editable Home & City Modal -->
+  <!-- Location Modal (GPS + Search + Manual Address + Landmark) -->
   <div class="modal-backdrop hidden" id="home-modal">
-    <div class="modal">
+    <div class="modal" style="max-width:520px;">
       <div class="card-header">
         <div>
-          <h3>Household Location</h3>
-          <p class="muted">Customize your home name and city (not locked to any neighborhood).</p>
+          <h3>Your Service Location</h3>
+          <p class="muted">Helps workers reach your exact doorstep with an auto-generated Google Maps link.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-close-home">✕</button>
       </div>
-      <form id="home-form" class="stack-md">
-        <label class="field">
-          <span>Household Name</span>
-          <input type="text" id="home-name-input" placeholder="e.g. My Home / Oakridge Flat 402" required />
-        </label>
-        <label class="field">
-          <span>City / Area</span>
-          <input type="text" id="home-city-input" list="indian-cities" placeholder="e.g. Bengaluru, Hyderabad, Mangaluru" required />
-          <datalist id="indian-cities">
-            <option value="Bengaluru"></option>
-            <option value="Hyderabad"></option>
-            <option value="Chennai"></option>
-            <option value="Mumbai"></option>
-            <option value="Pune"></option>
-            <option value="Kochi"></option>
-            <option value="Mangaluru"></option>
-            <option value="Delhi NCR"></option>
-          </datalist>
-        </label>
+
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-gps-loc" style="flex-shrink:0;">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+          Use Current Location
+        </button>
+        <input type="text" id="loc-search-input" placeholder="Search area, street, or city..." />
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-search-loc" title="Search location">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+      </div>
+      <div id="loc-status" class="muted" style="font-size:12px;margin-bottom:6px;"></div>
+      <div id="loc-results" class="loc-results hidden"></div>
+
+      <form id="home-form" class="stack-sm" style="margin-top:12px;">
+        <div class="form-row-2">
+          <label class="field"><span>Home Label</span><input type="text" id="home-name-input" placeholder="My Home" required /></label>
+          <label class="field"><span>PIN Code</span><input type="text" id="home-pin-input" placeholder="560001" maxlength="6" /></label>
+        </div>
+        <label class="field"><span>Flat / House / Street Address</span><input type="text" id="home-addr-input" placeholder="Flat 402, 2nd Cross, Main Road" /></label>
+        <label class="field"><span>Landmark (helps worker find you fast)</span><input type="text" id="home-landmark-input" placeholder="Opposite Metro Gate / Bakery" /></label>
+        <div class="form-row-2">
+          <label class="field"><span>Area / Locality</span><input type="text" id="home-area-input" placeholder="Koramangala" /></label>
+          <label class="field"><span>City</span><input type="text" id="home-city-input" placeholder="Bengaluru" required /></label>
+        </div>
         <div class="modal-actions">
+          <a id="loc-maps-preview" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="margin-right:auto;text-decoration:none;">Open in Maps ↗</a>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-home">Cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm">Save Location</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Address</button>
         </div>
       </form>
     </div>
@@ -390,32 +407,19 @@
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-close-settings">✕</button>
       </div>
-
       <form id="settings-form" class="stack-md">
-        <label class="field">
-          <span>Triage Engine</span>
+        <label class="field"><span>Triage Engine</span>
           <select id="cfg-provider">
             <option value="local">Built-in Local Mode (Works Offline)</option>
             <option value="gemini">Google Gemini API</option>
             <option value="openai">OpenAI-Compatible (OpenAI / Groq / OpenRouter / Ollama)</option>
           </select>
         </label>
-
         <div id="cfg-live-fields" class="stack-sm hidden">
-          <label class="field">
-            <span>API Key <small class="muted">(optional for local Ollama)</small></span>
-            <input type="password" id="cfg-apikey" placeholder="Paste key (session memory only)" autocomplete="off" />
-          </label>
-          <label class="field">
-            <span>Model</span>
-            <input type="text" id="cfg-model" placeholder="gemini-2.5-flash" />
-          </label>
-          <label class="field hidden" id="cfg-baseurl-wrap">
-            <span>Base URL</span>
-            <input type="text" id="cfg-baseurl" placeholder="https://api.openai.com/v1" />
-          </label>
+          <label class="field"><span>API Key <small class="muted">(optional for local Ollama)</small></span><input type="password" id="cfg-apikey" placeholder="Paste key (session memory only)" autocomplete="off" /></label>
+          <label class="field"><span>Model</span><input type="text" id="cfg-model" placeholder="gemini-2.5-flash" /></label>
+          <label class="field hidden" id="cfg-baseurl-wrap"><span>Base URL</span><input type="text" id="cfg-baseurl" placeholder="https://api.openai.com/v1" /></label>
         </div>
-
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-settings">Cancel</button>
           <button type="submit" class="btn btn-primary btn-sm">Save Engine</button>
