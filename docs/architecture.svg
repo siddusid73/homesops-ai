@@ -1,0 +1,169 @@
+<svg width="1200" height="540" viewBox="0 0 1200 540" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrowGreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#34D399"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#60A5FA"/>
+    </marker>
+    <marker id="arrowAmber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#FBBF24"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#F87171"/>
+    </marker>
+    <marker id="arrowSlate" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#64748B"/>
+    </marker>
+    <pattern id="archGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="540" rx="18" fill="#090D14"/>
+  <rect width="1200" height="540" rx="18" fill="url(#archGrid)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="538.5" rx="17.25" stroke="rgba(255,255,255,0.09)" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="38" fill="#64748B" font-family="ui-monospace, Menlo, monospace" font-size="11.5" font-weight="700" letter-spacing="1.2">END-TO-END SYSTEM FLOW ARCHITECTURE</text>
+  <text x="1164" y="38" text-anchor="end" fill="#475569" font-family="ui-monospace, Menlo, monospace" font-size="11">HomeOps AI · Zero-Dependency TypeScript</text>
+
+  <!-- Column labels -->
+  <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="700" fill="#475569" letter-spacing="0.8">
+    <text x="130" y="70" text-anchor="middle">CLIENTS</text>
+    <text x="380" y="70" text-anchor="middle">SECURITY GATEWAY</text>
+    <text x="720" y="70" text-anchor="middle">CORE ORCHESTRATION &amp; SERVICES</text>
+    <text x="1062" y="70" text-anchor="middle">STORAGE &amp; EXTERNAL</text>
+  </g>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <!-- CLIENTS -->
+    <rect x="36" y="92" width="188" height="106" rx="12" fill="#131A27" stroke="rgba(16,185,129,0.45)"/>
+    <text x="52" y="118" fill="#34D399" font-size="11" font-weight="700">CUSTOMER UI</text>
+    <text x="52" y="140" fill="#F1F5F9" font-size="14" font-weight="700">Dispatch &amp; Booking</text>
+    <text x="52" y="160" fill="#94A3B8" font-size="11.5">15 languages · Voice mic</text>
+    <text x="52" y="177" fill="#94A3B8" font-size="11.5">GPS / Search / Landmark</text>
+
+    <rect x="36" y="220" width="188" height="106" rx="12" fill="#131A27" stroke="rgba(59,130,246,0.45)"/>
+    <text x="52" y="246" fill="#60A5FA" font-size="11" font-weight="700">WORKER PORTAL</text>
+    <text x="52" y="268" fill="#F1F5F9" font-size="14" font-weight="700">Issued WRK- ID Auth</text>
+    <text x="52" y="288" fill="#94A3B8" font-size="11.5">Apply → Ops Approval</text>
+    <text x="52" y="305" fill="#94A3B8" font-size="11.5">QR Pay · Earnings Ledger</text>
+
+    <rect x="36" y="348" width="188" height="82" rx="12" fill="#131A27" stroke="rgba(245,158,11,0.42)"/>
+    <text x="52" y="374" fill="#FBBF24" font-size="11" font-weight="700">OPS / EVALS LAB</text>
+    <text x="52" y="396" fill="#F1F5F9" font-size="13.5" font-weight="700">Approvals &amp; Audit</text>
+    <text x="52" y="415" fill="#94A3B8" font-size="11.5">34-case evals · Traces</text>
+
+    <!-- SECURITY GATEWAY -->
+    <rect x="278" y="106" width="204" height="304" rx="14" fill="#101724" stroke="rgba(255,255,255,0.14)"/>
+    <text x="380" y="134" text-anchor="middle" fill="#E2E8F0" font-size="13.5" font-weight="700">Node HTTP API Gateway</text>
+    <text x="380" y="152" text-anchor="middle" fill="#64748B" font-family="ui-monospace, monospace" font-size="10.5">src/server.ts · security.ts</text>
+
+    <rect x="296" y="170" width="168" height="44" rx="8" fill="#172033" stroke="rgba(255,255,255,0.08)"/>
+    <text x="380" y="190" text-anchor="middle" fill="#93C5FD" font-size="11.5" font-weight="600">Rate Limit (120 req/min)</text>
+    <text x="380" y="205" text-anchor="middle" fill="#64748B" font-size="10">Sliding-window → HTTP 429</text>
+
+    <rect x="296" y="226" width="168" height="44" rx="8" fill="#172033" stroke="rgba(255,255,255,0.08)"/>
+    <text x="380" y="246" text-anchor="middle" fill="#6EE7B7" font-size="11.5" font-weight="600">Auth &amp; Sessions</text>
+    <text x="380" y="261" text-anchor="middle" fill="#64748B" font-size="10">scrypt + HttpOnly SameSite</text>
+
+    <rect x="296" y="282" width="168" height="44" rx="8" fill="#172033" stroke="rgba(255,255,255,0.08)"/>
+    <text x="380" y="302" text-anchor="middle" fill="#E2E8F0" font-size="11.5" font-weight="600">Security Headers</text>
+    <text x="380" y="317" text-anchor="middle" fill="#64748B" font-size="10">CSP · DENY · nosniff</text>
+
+    <rect x="296" y="338" width="168" height="44" rx="8" fill="#172033" stroke="rgba(255,255,255,0.08)"/>
+    <text x="380" y="358" text-anchor="middle" fill="#FCD34D" font-size="11.5" font-weight="600">API Response Sanitizer</text>
+    <text x="380" y="373" text-anchor="middle" fill="#64748B" font-size="10">Strips hashes &amp; bank blobs</text>
+
+    <!-- CORE ORCHESTRATION BOX -->
+    <rect x="536" y="92" width="368" height="222" rx="14" fill="#0F1725" stroke="rgba(16,185,129,0.35)"/>
+    <text x="554" y="118" fill="#34D399" font-family="ui-monospace, monospace" font-size="11" font-weight="700">AI DISPATCH PIPELINE (src/agent/pipeline.ts)</text>
+
+    <rect x="554" y="132" width="156" height="54" rx="9" fill="#161F31" stroke="rgba(59,130,246,0.45)"/>
+    <text x="566" y="153" fill="#93C5FD" font-size="11.5" font-weight="700">1. Intake &amp; Language</text>
+    <text x="566" y="170" fill="#94A3B8" font-size="10.5">Script + code-mix triage</text>
+
+    <rect x="730" y="132" width="156" height="54" rx="9" fill="#161F31" stroke="rgba(239,68,68,0.50)"/>
+    <text x="742" y="153" fill="#FCA5A5" font-size="11.5" font-weight="700">2. Safety Guardrail</text>
+    <text x="742" y="170" fill="#94A3B8" font-size="10.5">Gas/fire/shock override</text>
+
+    <rect x="554" y="200" width="156" height="54" rx="9" fill="#161F31" stroke="rgba(245,158,11,0.50)"/>
+    <text x="566" y="221" fill="#FCD34D" font-size="11.5" font-weight="700">3. Fraud Shield</text>
+    <text x="566" y="238" fill="#94A3B8" font-size="10.5">Scam/OTP/spam/velocity</text>
+
+    <rect x="730" y="200" width="156" height="54" rx="9" fill="#161F31" stroke="rgba(16,185,129,0.50)"/>
+    <text x="742" y="221" fill="#6EE7B7" font-size="11.5" font-weight="700">4. Dispatch Solver</text>
+    <text x="742" y="238" fill="#94A3B8" font-size="10.5">Lang Tier-1 → Tier-2</text>
+
+    <rect x="554" y="268" width="332" height="32" rx="8" fill="#161F31" stroke="rgba(139,92,246,0.45)"/>
+    <text x="720" y="288" text-anchor="middle" fill="#C4B5FD" font-size="11.5" font-weight="600">5. Native WhatsApp Comms + Fixed Area Price + Google Maps Link</text>
+
+    <!-- TWO-OTP & PAYMENT ENGINE -->
+    <rect x="536" y="334" width="368" height="114" rx="14" fill="#0F1725" stroke="rgba(59,130,246,0.35)"/>
+    <text x="554" y="360" fill="#60A5FA" font-family="ui-monospace, monospace" font-size="11" font-weight="700">JOB LIFECYCLE, 2-OTP &amp; PAYMENTS</text>
+
+    <rect x="554" y="374" width="96" height="54" rx="8" fill="#161F31" stroke="rgba(255,255,255,0.1)"/>
+    <text x="602" y="396" text-anchor="middle" fill="#E2E8F0" font-size="11" font-weight="700">Arrival OTP</text>
+    <text x="602" y="413" text-anchor="middle" fill="#64748B" font-size="10">Check-in</text>
+
+    <rect x="672" y="374" width="102" height="54" rx="8" fill="#161F31" stroke="rgba(255,255,255,0.1)"/>
+    <text x="723" y="396" text-anchor="middle" fill="#E2E8F0" font-size="11" font-weight="700">Complete OTP</text>
+    <text x="723" y="413" text-anchor="middle" fill="#64748B" font-size="10">Bell Alert</text>
+
+    <rect x="796" y="374" width="90" height="54" rx="8" fill="#161F31" stroke="rgba(16,185,129,0.45)"/>
+    <text x="841" y="396" text-anchor="middle" fill="#6EE7B7" font-size="11" font-weight="700">QR &amp; Pay</text>
+    <text x="841" y="413" text-anchor="middle" fill="#64748B" font-size="10">90/10 Split</text>
+
+    <!-- STORAGE & EXTERNAL -->
+    <rect x="960" y="92" width="204" height="104" rx="12" fill="#131A27" stroke="rgba(139,92,246,0.45)"/>
+    <text x="976" y="118" fill="#A78BFA" font-size="11" font-weight="700">OPTIONAL LIVE LLMs</text>
+    <text x="976" y="140" fill="#F1F5F9" font-size="13.5" font-weight="700">Gemini / OpenAI / Ollama</text>
+    <text x="976" y="160" fill="#94A3B8" font-size="11">Session-only API keys</text>
+    <text x="976" y="177" fill="#64748B" font-size="10.5">Auto-fallback to Local Mode</text>
+
+    <rect x="960" y="218" width="204" height="108" rx="12" fill="#131A27" stroke="rgba(16,185,129,0.45)"/>
+    <text x="976" y="244" fill="#34D399" font-size="11" font-weight="700">ENCRYPTED DATA STORE</text>
+    <text x="976" y="266" fill="#F1F5F9" font-size="13.5" font-weight="700">Atomic JSON (data/)</text>
+    <text x="976" y="286" fill="#94A3B8" font-size="11">AES-256-GCM bank/UPI</text>
+    <text x="976" y="303" fill="#94A3B8" font-size="11">scrypt hashes · Traces</text>
+
+    <rect x="960" y="348" width="204" height="100" rx="12" fill="#131A27" stroke="rgba(245,158,11,0.42)"/>
+    <text x="976" y="374" fill="#FBBF24" font-size="11" font-weight="700">LOCATION &amp; PRICING</text>
+    <text x="976" y="396" fill="#F1F5F9" font-size="13.5" font-weight="700">Nominatim + Rate Card</text>
+    <text x="976" y="416" fill="#94A3B8" font-size="11">Metro · Tier-2 · Town</text>
+    <text x="976" y="433" fill="#94A3B8" font-size="11">Village fixed ₹/hr tiers</text>
+
+    <!-- Footer Legend Bar -->
+    <rect x="36" y="472" width="1128" height="44" rx="10" fill="#101622" stroke="rgba(255,255,255,0.07)"/>
+    <text x="58" y="499" fill="#94A3B8" font-size="11.5">
+      <tspan fill="#34D399" font-weight="700">●</tspan> Allow &amp; Dispatch    
+      <tspan fill="#F87171" font-weight="700" dx="22">●</tspan> Critical Safety Override (bypass busy hours)    
+      <tspan fill="#FBBF24" font-weight="700" dx="22">●</tspan> Fraud / Spam Hold (zero workers notified)    
+      <tspan fill="#60A5FA" font-weight="700" dx="22">●</tspan> Production swap: Postgres + Redis + KMS + Razorpay
+    </text>
+  </g>
+
+  <!-- Connectors -->
+  <path d="M224 145H276" stroke="#34D399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <path d="M224 273H276" stroke="#60A5FA" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <path d="M224 389H276" stroke="#FBBF24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+
+  <path d="M482 200H534" stroke="#34D399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <path d="M482 378H534" stroke="#60A5FA" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Inside pipeline arrows -->
+  <path d="M710 159H728" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <path d="M808 186V193C808 197 632 193 632 198" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrowAmber)"/>
+  <path d="M710 227H728" stroke="#64748B" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <path d="M808 254V266" stroke="#34D399" stroke-width="1.8" marker-end="url(#arrowGreen)"/>
+
+  <!-- Inside OTP arrows -->
+  <path d="M650 401H670" stroke="#60A5FA" stroke-width="2" marker-end="url(#arrowBlue)"/>
+  <path d="M774 401H794" stroke="#34D399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+
+  <!-- External arrows -->
+  <path d="M904 148H958" stroke="#A78BFA" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrowBlue)"/>
+  <path d="M904 268H958" stroke="#34D399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <path d="M904 398H958" stroke="#FBBF24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+</svg>
