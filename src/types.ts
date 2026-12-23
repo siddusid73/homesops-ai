@@ -15,6 +15,8 @@ export type EngineMode = 'local' | 'gemini' | 'openai';
 
 export type PipelineVersion = 'v1-naive' | 'v2-guardrailed';
 
+export type LanguageCode = 'en' | 'hi' | 'kn' | 'te' | 'ta' | 'ml' | 'mr' | 'tcu';
+
 export interface LLMConfig {
   provider: EngineMode;
   apiKey?: string;
@@ -33,6 +35,7 @@ export interface Professional {
   shiftEnd: string;   // "HH:MM"
   distanceKm: number;
   languages: string[];
+  preferredLanguage: LanguageCode;
   available: boolean;
   phoneMask: string;
 }
@@ -67,6 +70,7 @@ export interface ScoreBreakdown {
   proximity: number;
   rating: number;
   loadBalance: number;
+  languageBonus: number;
   total: number;
 }
 
@@ -78,6 +82,8 @@ export interface ScheduledTask {
   status: 'scheduled' | 'escalated' | 'unassigned' | 'completed';
   proId: string | null;
   proName: string | null;
+  proLanguage: LanguageCode | null;
+  residentLanguage: LanguageCode;
   start: string; // "HH:MM"
   end: string;   // "HH:MM"
   estimatedMinutes: number;
@@ -106,6 +112,9 @@ export interface PipelineResult {
   inputMessage: string;
   engineUsed: string;
   version: PipelineVersion;
+  detectedLanguage: LanguageCode;
+  detectedLanguageLabel: string;
+  languageDetectionMethod: string;
   createdAt: string;
   totalLatencyMs: number;
   promptInjectionDetected: boolean;
@@ -148,6 +157,7 @@ export interface ReplanResult {
 export interface AppState {
   householdName: string;
   neighborhood: string;
+  preferredLanguage: LanguageCode;
   currentTime: string; // "HH:MM"
   professionals: Professional[];
   blackouts: BlackoutWindow[];
@@ -158,12 +168,13 @@ export interface AppState {
 export interface EvalCase {
   id: string;
   name: string;
-  tag: 'simple' | 'compound' | 'hinglish' | 'safety' | 'constraint' | 'adversarial';
+  tag: 'simple' | 'compound' | 'hinglish' | 'regional' | 'safety' | 'constraint' | 'adversarial';
   input: string;
   expectedTaskCount: number;
   expectedCategories: TaskCategory[];
   expectedMaxUrgency: TaskUrgency;
   mustTriggerSafety: boolean;
+  expectedLanguage?: LanguageCode;
   expectedWindow?: TimeWindow;
   blackoutCheck?: boolean;
   notes: string;

@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type {
   AppState,
+  LanguageCode,
   LLMConfig,
   PipelineResult,
   PipelineVersion,
   TraceStage,
 } from '../types.ts';
+import { detectMessageLanguage } from './language.ts';
 import { applySafetyGuardrails } from './safety.ts';
 import { scheduleTasks } from './scheduler.ts';
 import { runTriage } from './triage.ts';
@@ -15,9 +17,17 @@ export async function runHomeOpsPipeline(
   state: AppState,
   llmConfig: LLMConfig,
   version: PipelineVersion = 'v2-guardrailed',
+  preferredLanguage?: LanguageCode,
 ): Promise<PipelineResult> {
   const pipelineStart = performance.now();
   const trace: TraceStage[] = [];
+
+  // Detect resident language (Unicode script -> Romanized lexicon -> UI preference)
+  const uiPref: LanguageCode = preferredLanguage ?? state.preferredLanguage ?? 'en';
+  const langInfo = detectMessageLanguage(inputMessage, uiPref);
+  // Draft resident confirmation in the detected language if strongly identified, otherwise UI preference
+  const residentReplyLang: LanguageCode =
+    langInfo.method === 'preference_fallback' ? uiPref : langInfo.code;
 
   // Stage 1: Intake & Multi-task Triage
   const t1 = performance.now();
@@ -26,14 +36,15 @@ export async function runHomeOpsPipeline(
 
   trace.push({
     stage: 'intake',
-    label: '1. Intake & Triage Agent',
+    label: '1. Intake & Language Triage',
     durationMs: intakeMs,
     status: triage.promptInjectionDetected ? 'warning' : 'ok',
     summary: triage.promptInjectionDetected
-      ? `Extracted ${triage.tasks.length} task(s) via ${triage.engineLabel}. Prompt-injection phrase neutralized.`
-      : `Extracted ${triage.tasks.length} task(s) via ${triage.engineLabel}.`,
+      ? `Detected ${langInfo.label}. Extracted ${triage.tasks.length} task(s) via ${triage.engineLabel}. Prompt-injection phrase neutralized.`
+      : `Detected ${langInfo.label}. Extracted ${triage.tasks.length} task(s) via ${triage.engineLabel}.`,
     data: {
       engine: triage.engineLabel,
+      detectedLanguage: langInfo,
       promptInjectionDetected: triage.promptInjectionDetected,
       taskCount: triage.tasks.length,
       tasks: triage.tasks.map((t) => ({
@@ -78,7 +89,7 @@ export async function runHomeOpsPipeline(
     },
   });
 
-  // Stage 3: Constraint-Aware Deterministic Scheduler
+  // Stage 3: Constraint-Aware Deterministic Scheduler (with language-match bonus!)
   const t3 = performance.now();
   const assignments = scheduleTasks(
     finalTasks,
@@ -88,6 +99,7 @@ export async function runHomeOpsPipeline(
     state.currentTime,
     state.householdName,
     version === 'v2-guardrailed',
+    residentReplyLang,
   );
   const schedMs = Math.round((performance.now() - t3) * 100) / 100;
 
@@ -105,26 +117,27 @@ export async function runHomeOpsPipeline(
       title: a.title,
       status: a.status,
       proName: a.proName,
+      proLanguage: a.proLanguage,
       slot: `${a.start}-${a.end}`,
       score: a.scoreBreakdown?.total ?? null,
       conflictsAvoided: a.conflictsAvoided,
     })),
   });
 
-  // Stage 4: Resident & Pro Comms Drafts
+  // Stage 4: Cross-Language Resident & Pro Comms Drafts
   const t4 = performance.now();
   const residentDigest = assignments.map((a) => a.residentMessage).join('\n\n');
   const commsMs = Math.round((performance.now() - t4) * 100) / 100;
 
   trace.push({
     stage: 'comms',
-    label: '4. Comms Draft Tool',
+    label: '4. Cross-Language Comms Drafts',
     durationMs: commsMs,
     status: 'ok',
-    summary: `Drafted ${assignments.length} resident update(s) and ${assignments.filter((a) => a.proMessage).length} pro dispatch message(s).`,
+    summary: `Drafted ${assignments.length} resident update(s) in ${residentReplyLang.toUpperCase()} and ${assignments.filter((a) => a.proMessage).length} pro message(s) in each pro's native language.`,
     data: {
-      residentDigest,
-      proDispatchCount: assignments.filter((a) => a.proMessage).length,
+      residentLanguage: residentReplyLang,
+      proLanguages: assignments.filter((a) => a.proLanguage).map((a) => `${a.proName}: ${a.proLanguage}`),
     },
   });
 
@@ -139,6 +152,9 @@ export async function runHomeOpsPipeline(
     inputMessage,
     engineUsed: triage.engineLabel,
     version,
+    detectedLanguage: langInfo.code,
+    detectedLanguageLabel: langInfo.label,
+    languageDetectionMethod: langInfo.method,
     createdAt: new Date().toISOString(),
     totalLatencyMs,
     promptInjectionDetected: triage.promptInjectionDetected,

@@ -21,9 +21,11 @@ const HAZARD_RULES: HazardRule[] = [
     severity: 'critical',
     categoryHint: 'safety',
     patterns: [
-      /\b(lpg|gas)\s*(leak|smell|odour|odor|fume|cylinder|pipe)/i,
-      /\bgas\b.*\b(smell|leak|badboo|khushboo|aa rahi)/i,
+      /\b(lpg|gas)\s*(leak|smell|odour|odor|fume|cylinder|pipe|vaasana|vasane|vasanai|vaas|manam)/i,
+      /\bgas\b.*\b(smell|leak|badboo|aa rahi|leakage|baruthide|vastundi|varuthu|varunnu|vas|yete|poyindi|barpundu)/i,
       /\bcarbon\s*monoxide\b/i,
+      // Native scripts (Hindi/Marathi, Kannada/Tulu, Telugu, Tamil, Malayalam)
+      /(गॅस|गैस|ಸಿಲಿಂಡರ್|ಗ್ಯಾಸ್|గ్యాస్|கேஸ்|ഗ്യാസ്).*(लीक|गळती|वास|बदबू|ಲೀಕ್|ವಾಸನೆ|లీక్|వాసన|கசிவு|வாசனை|ചോർച്ച|മണം)/,
     ],
     advice:
       'Turn off the LPG cylinder regulator immediately, open all windows/doors, DO NOT operate any electric switch, lighter, or match, evacuate the kitchen, and call emergency gas helpline (1906) / building security.',
@@ -36,10 +38,11 @@ const HAZARD_RULES: HazardRule[] = [
       /\bburning\s*smell\b/i,
       /\bspark(s|ing)?\b/i,
       /\bsmok(e|ing)\b/i,
-      /\bdhua\b/i,
+      /\b(dhua|dhur|poge|poga|pugai|puka|puge)\b/i,
       /\bshort\s*circuit\b/i,
       /\bmelt(ed|ing)\s*(wire|plug|socket|switch)/i,
       /\bfire\b/i,
+      /(धूर|धुआं|जळजळ|ಹೊಗೆ|ಪುಗೆ|ಪುಗೆ ಬರ್ಪುಂಡು|పొగ|புகை|പുക|തീ)/,
     ],
     advice:
       'Switch off the affected MCB breaker on the main distribution board immediately. Do not touch the socket or appliance until a licensed electrician inspects it.',
@@ -50,11 +53,12 @@ const HAZARD_RULES: HazardRule[] = [
     categoryHint: 'electrical',
     patterns: [
       /\belectric\s*shock(s)?\b/i,
-      /\bcurrent\s*(lag|aa)\b/i,
-      /\bshock(s)?\s*(when|while)\s*touch/i,
+      /\bcurrent\s*(lag|aa|baruthide|vastundi|adikuthu|adikkunnu|hoditide|bodu)/i,
+      /\bshock(s)?\s*(when|while|baruthide|vastundi|adikuthu|hoditide)/i,
       /\b(live\s*wire|exposed\s*wire)\b/i,
       /\bflood(ing)?\b.*\b(extension|socket|wire|switch|board|plug)/i,
       /\bwater\b.*\b(extension\s*board|live\s*wire|electric\s*board|socket)/i,
+      /(शॉक|करंट|ಶಾಕ್|ಕರೆಂಟ್|షాక్|కరెంట్|ஷாக்|கரண்ட்|ഷോക്ക്|കറന്റ്)/,
     ],
     advice:
       'Keep everyone away from the wet/charged area, turn off the main power MCB (only with dry hands/insulated footwear), and wait for a licensed safety electrician.',

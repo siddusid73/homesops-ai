@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { BlackoutWindow, DisruptionEvent, LLMConfig, PipelineVersion } from './types.ts';
+import type {
+  BlackoutWindow,
+  DisruptionEvent,
+  LanguageCode,
+  LLMConfig,
+  PipelineVersion,
+} from './types.ts';
 import { resolveEnvLLMConfig } from './agent/llm.ts';
 import { runHomeOpsPipeline } from './agent/pipeline.ts';
 import { replanForDisruption } from './agent/replanner.ts';
@@ -111,6 +117,7 @@ const server = createServer(async (req, res) => {
         message?: string;
         commit?: boolean;
         version?: PipelineVersion;
+        preferredLanguage?: LanguageCode;
         llmConfig?: Partial<LLMConfig>;
       }>(req);
 
@@ -125,7 +132,13 @@ const server = createServer(async (req, res) => {
       const state = loadState();
       const version: PipelineVersion = body.version === 'v1-naive' ? 'v1-naive' : 'v2-guardrailed';
       const llmConfig = resolveRequestLLMConfig(body.llmConfig);
-      const result = await runHomeOpsPipeline(message, state, llmConfig, version);
+      const result = await runHomeOpsPipeline(
+        message,
+        state,
+        llmConfig,
+        version,
+        body.preferredLanguage ?? state.preferredLanguage,
+      );
 
       if (body.commit) {
         state.schedule = [...state.schedule, ...result.assignments].sort((a, b) =>
@@ -228,6 +241,27 @@ const server = createServer(async (req, res) => {
       const pro = state.professionals.find((p) => p.id === id);
       if (!pro) return sendJSON(res, 404, { error: 'Professional not found.' });
       pro.available = Boolean(body.available);
+      saveState(state);
+      return sendJSON(res, 200, { state });
+    }
+
+    // Update household profile (name, city/neighborhood, preferred language)
+    if (method === 'PATCH' && pathname === '/api/settings') {
+      const body = await readJSONBody<{
+        householdName?: string;
+        neighborhood?: string;
+        preferredLanguage?: LanguageCode;
+      }>(req);
+      const state = loadState();
+      if (typeof body.householdName === 'string' && body.householdName.trim()) {
+        state.householdName = body.householdName.trim().slice(0, 60);
+      }
+      if (typeof body.neighborhood === 'string' && body.neighborhood.trim()) {
+        state.neighborhood = body.neighborhood.trim().slice(0, 60);
+      }
+      if (body.preferredLanguage) {
+        state.preferredLanguage = body.preferredLanguage;
+      }
       saveState(state);
       return sendJSON(res, 200, { state });
     }

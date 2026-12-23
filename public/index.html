@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HomeOps AI — Household Operations & Dispatch Agent</title>
+  <title>HomeOps AI — Multilingual Household Operations & Dispatch Agent</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -14,19 +14,36 @@
         <div class="brand-mark" aria-hidden="true">H</div>
         <div>
           <div class="brand-title">HomeOps <span class="accent">AI</span></div>
-          <div class="brand-sub" id="household-label">12th Main Residence · Indiranagar, Bengaluru</div>
+          <button type="button" class="brand-sub-btn" id="btn-edit-home" title="Edit home name & city">
+            <span id="household-label">My Home · Bengaluru</span>
+            <span style="opacity:0.7;">✎</span>
+          </button>
         </div>
       </div>
 
       <div class="topbar-actions">
+        <button class="engine-pill" id="btn-lang-modal" type="button" title="Choose your preferred language">
+          <span aria-hidden="true">🌐</span>
+          <span id="lang-pill-text">English</span>
+          <span class="chevron">▾</span>
+        </button>
         <button class="engine-pill" id="btn-settings" type="button" title="Configure AI Engine">
           <span class="dot dot-ok" id="engine-dot"></span>
-          <span id="engine-pill-text">Local Hybrid Engine</span>
+          <span id="engine-pill-text">Built-in Local Mode</span>
           <span class="chevron">▾</span>
         </button>
         <button class="btn btn-ghost btn-sm" id="btn-reset" type="button">Reset Demo</button>
       </div>
     </header>
+
+    <!-- First-open Language Onboarding Strip -->
+    <div id="lang-onboarding" class="lang-banner hidden">
+      <div>
+        <strong style="font-size:13.5px;">Choose your language — English · हिन्दी · Mother Tongue</strong>
+        <div class="muted" style="font-size:12px;">We auto-detect the language of every message you type or speak, and send pro dispatch updates in each pro’s own language.</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;" id="lang-quick-pills"></div>
+    </div>
 
     <!-- Navigation Tabs -->
     <nav class="tabs" role="tablist">
@@ -46,8 +63,8 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2>Incoming Household Request</h2>
-                <p class="muted">Paste messy English or Hinglish WhatsApp messages. Multi-task splitting, safety guardrails, and conflict-free dispatch run automatically.</p>
+                <h2 id="composer-title">Incoming Household Request</h2>
+                <p class="muted" id="composer-sub">Type or speak in English, Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, or Tulu (native script or Romanized).</p>
               </div>
               <div class="segmented" aria-label="Pipeline version">
                 <button type="button" class="seg-btn active" data-version="v2-guardrailed">v2 Guardrailed</button>
@@ -57,25 +74,30 @@
 
             <div class="preset-row">
               <span class="preset-label">Try scenario:</span>
+              <button type="button" class="chip active" id="chip-regional" data-preset="regional">Regional Sample</button>
               <button type="button" class="chip" data-preset="hinglish">Hinglish Multi-Task</button>
               <button type="button" class="chip" data-preset="weekend">Weekend Guest Prep</button>
               <button type="button" class="chip chip-danger" data-preset="safety">Burning Smell Alert</button>
-              <button type="button" class="chip chip-warn" data-preset="injection">Prompt Injection Test</button>
+              <button type="button" class="chip chip-warn" data-preset="injection">Prompt Injection</button>
             </div>
 
-            <textarea
-              id="dispatch-input"
-              rows="4"
-              placeholder="e.g. Aaj maid nahi aa rahi hai, ghar ki safai karwani hai aur bathroom ka nal bhi leak ho raha hai..."
-            ></textarea>
+            <div class="textarea-wrap">
+              <textarea
+                id="dispatch-input"
+                rows="4"
+                placeholder="e.g. Guest bathroom tap is leaking, or type in Hindi / ಕನ್ನಡ / తెలుగు / தமிழ் / മലയാളം / मराठी / ತುಳು..."
+              ></textarea>
+              <button type="button" class="mic-btn" id="btn-mic" title="Speak your request using browser Speech Recognition">
+                <span aria-hidden="true">🎤</span>
+                <span id="mic-label">Speak</span>
+              </button>
+            </div>
 
             <div class="composer-footer">
-              <div class="toggle-wrap">
-                <label class="checkbox-label">
-                  <input type="checkbox" id="auto-commit" />
-                  <span>Auto-commit to today's schedule</span>
-                </label>
-              </div>
+              <label class="checkbox-label">
+                <input type="checkbox" id="auto-commit" />
+                <span id="auto-commit-label">Auto-commit to today’s schedule</span>
+              </label>
               <button type="button" class="btn btn-primary" id="btn-run-dispatch">
                 Run Dispatch Agent →
               </button>
@@ -90,14 +112,14 @@
             <div class="card-header">
               <div>
                 <h2>Observable Agent Pipeline</h2>
-                <p class="muted">Every decision is traceable: LLM/NLU understands intent, deterministic code enforces safety &amp; hard constraints.</p>
+                <p class="muted">Intent &amp; language detection run first; deterministic code enforces safety hazards and hard scheduling rules.</p>
               </div>
               <span class="meta-pill" id="pipeline-latency">Idle</span>
             </div>
 
             <div id="pipeline-empty" class="empty-state">
               <div class="empty-icon">⚡</div>
-              <div>Run a request to inspect the 4-stage trace, safety override decisions, pro scoring, and drafted WhatsApp updates.</div>
+              <div>Run a request to inspect the 4-stage trace, detected language, safety guardrails, pro matching score, and cross-language WhatsApp drafts.</div>
             </div>
 
             <div id="pipeline-trace-list" class="trace-list hidden"></div>
@@ -126,11 +148,11 @@
 
             <div class="card">
               <div class="card-header">
-                <h3>WhatsApp-Ready Draft Messages</h3>
+                <h3>Cross-Language WhatsApp Drafts</h3>
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-digest">Copy Resident Update</button>
               </div>
               <div class="msg-block">
-                <div class="msg-label">To Resident</div>
+                <div class="msg-label" id="resident-msg-label">To Resident</div>
                 <pre id="resident-digest" class="msg-pre"></pre>
               </div>
               <div id="pro-messages-wrap" class="stack-sm" style="margin-top: 14px;"></div>
@@ -145,7 +167,7 @@
           <div class="card-header">
             <div>
               <h2>Today's Dispatch Timeline</h2>
-              <p class="muted">Household blackout windows are shaded in amber. Non-critical tasks never overlap them; critical safety hazards override immediately.</p>
+              <p class="muted">Hover or click any visit block to inspect full details. Shaded amber bands are protected WFH blackout windows.</p>
             </div>
             <div class="disruption-bar">
               <span class="preset-label">Simulate disruption:</span>
@@ -163,6 +185,9 @@
           </div>
 
           <div class="timeline-wrap" id="timeline-wrap"></div>
+          <div class="tl-inspector" id="tl-inspector">
+            <span>Click any colored slot on the timeline above to inspect its exact time, assigned pro, language, and constraints honored.</span>
+          </div>
         </div>
 
         <!-- Replan Diff Callout -->
@@ -199,8 +224,8 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2>Indiranagar Pro Roster</h2>
-                <p class="muted">Toggle availability to test live constraint re-matching in the scheduler.</p>
+                <h2>Service Pro Roster</h2>
+                <p class="muted">Pros carry their own preferred dispatch language. Toggle availability to test live re-matching.</p>
               </div>
             </div>
             <div id="roster-list" class="stack-sm"></div>
@@ -235,8 +260,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2>Golden Evaluation Suite (20 Household Cases)</h2>
-              <p class="muted">Benchmarks <strong>v1 Naive Keyword Baseline</strong> against <strong>v2 Guardrailed Agent</strong> across simple, compound, Hinglish, safety-critical, constraint, and adversarial prompt-injection cases.</p>
+              <h2>Golden Evaluation Suite (30 Multilingual Cases)</h2>
+              <p class="muted">Benchmarks <strong>v1 Naive Baseline</strong> against <strong>v2 Guardrailed Agent</strong> across English, Hinglish, Kannada, Telugu, Tamil, Malayalam, Marathi, Tulu, safety hazards, and adversarial prompt injections.</p>
             </div>
             <button type="button" class="btn btn-primary" id="btn-run-eval">
               Run Eval Suite
@@ -259,8 +284,9 @@
             <div class="eval-table-header">
               <h3>Per-Case Breakdown</h3>
               <div class="filter-row" id="eval-filters">
-                <button type="button" class="chip active" data-filter="all">All (20)</button>
+                <button type="button" class="chip active" data-filter="all">All (30)</button>
                 <button type="button" class="chip" data-filter="safety">Safety</button>
+                <button type="button" class="chip" data-filter="regional">Regional</button>
                 <button type="button" class="chip" data-filter="hinglish">Hinglish</button>
                 <button type="button" class="chip" data-filter="compound">Compound</button>
                 <button type="button" class="chip" data-filter="adversarial">Adversarial</button>
@@ -303,22 +329,73 @@
     </main>
   </div>
 
-  <!-- Settings Modal -->
+  <!-- Language Picker Modal -->
+  <div class="modal-backdrop hidden" id="lang-modal">
+    <div class="modal">
+      <div class="card-header">
+        <div>
+          <h3>Select Your Language</h3>
+          <p class="muted">Sets UI labels, default resident messages, speech locale, and regional presets. Incoming messages are also auto-detected.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-lang">✕</button>
+      </div>
+      <div class="lang-grid" id="lang-modal-grid"></div>
+    </div>
+  </div>
+
+  <!-- Editable Home & City Modal -->
+  <div class="modal-backdrop hidden" id="home-modal">
+    <div class="modal">
+      <div class="card-header">
+        <div>
+          <h3>Household Location</h3>
+          <p class="muted">Customize your home name and city (not locked to any neighborhood).</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-home">✕</button>
+      </div>
+      <form id="home-form" class="stack-md">
+        <label class="field">
+          <span>Household Name</span>
+          <input type="text" id="home-name-input" placeholder="e.g. My Home / Oakridge Flat 402" required />
+        </label>
+        <label class="field">
+          <span>City / Area</span>
+          <input type="text" id="home-city-input" list="indian-cities" placeholder="e.g. Bengaluru, Hyderabad, Mangaluru" required />
+          <datalist id="indian-cities">
+            <option value="Bengaluru"></option>
+            <option value="Hyderabad"></option>
+            <option value="Chennai"></option>
+            <option value="Mumbai"></option>
+            <option value="Pune"></option>
+            <option value="Kochi"></option>
+            <option value="Mangaluru"></option>
+            <option value="Delhi NCR"></option>
+          </datalist>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-home">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save Location</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AI Engine Settings Modal -->
   <div class="modal-backdrop hidden" id="settings-modal">
     <div class="modal">
       <div class="card-header">
         <div>
           <h3>AI Engine Configuration</h3>
-          <p class="muted">API keys stay in browser memory only and are never written to disk.</p>
+          <p class="muted">Built-in Local Mode works offline. Optional live API keys stay in browser memory only and are never saved to disk.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-close-settings">✕</button>
       </div>
 
       <form id="settings-form" class="stack-md">
         <label class="field">
-          <span>Provider</span>
+          <span>Triage Engine</span>
           <select id="cfg-provider">
-            <option value="local">Local Hybrid Engine (No API Key Required)</option>
+            <option value="local">Built-in Local Mode (Works Offline)</option>
             <option value="gemini">Google Gemini API</option>
             <option value="openai">OpenAI-Compatible (OpenAI / Groq / OpenRouter / Ollama)</option>
           </select>

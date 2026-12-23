@@ -1,11 +1,13 @@
 import type {
   BlackoutWindow,
   ExtractedTask,
+  LanguageCode,
   Professional,
   ScheduledTask,
   ScoreBreakdown,
   TimeWindow,
 } from '../types.ts';
+import { formatProMessage, formatResidentMessage, getLanguageMeta } from './language.ts';
 import { compareUrgency, rangesOverlap, toHHMM, toMinutes } from './safety.ts';
 
 const TRAVEL_BUFFER_MIN = 15;
@@ -28,55 +30,33 @@ function getWindowRange(window: TimeWindow, currentTimeMin: number): [number, nu
   }
 }
 
-function scorePro(pro: Professional, task: ExtractedTask, currentJobsCount: number): ScoreBreakdown {
+function scorePro(
+  pro: Professional,
+  task: ExtractedTask,
+  currentJobsCount: number,
+  residentLanguage: LanguageCode,
+): ScoreBreakdown {
   const exactSkill = pro.skills.includes(task.category);
   const safetyFallback = task.category === 'safety' && pro.skills.includes('safety');
   const skillMatch = exactSkill || safetyFallback ? 40 : 15;
-  const proximity = Math.round(Math.max(0, 25 - pro.distanceKm * 7));
-  const rating = Math.round(((pro.rating - 4.0) / 1.0) * 25);
+  const proximity = Math.round(Math.max(0, 22 - pro.distanceKm * 6));
+  const rating = Math.round(((pro.rating - 4.0) / 1.0) * 23);
   const loadBalance = Math.max(0, 10 - currentJobsCount * 3);
+
+  const resLangName = getLanguageMeta(residentLanguage).name.toLowerCase();
+  const speaksResidentLang =
+    pro.preferredLanguage === residentLanguage ||
+    pro.languages.some((l) => l.toLowerCase().includes(resLangName));
+  const languageBonus = speaksResidentLang ? 5 : 0;
+
+  const clampedRating = Math.max(0, Math.min(23, rating));
   return {
     skillMatch,
     proximity,
-    rating: Math.max(0, Math.min(25, rating)),
+    rating: clampedRating,
     loadBalance,
-    total: skillMatch + proximity + Math.max(0, Math.min(25, rating)) + loadBalance,
-  };
-}
-
-function buildMessages(
-  task: ExtractedTask,
-  pro: Professional | null,
-  start: string,
-  end: string,
-  conflictsAvoided: string[],
-  householdName: string,
-): { residentMessage: string; proMessage: string | null } {
-  if (task.urgency === 'critical') {
-    const advice = task.escalationAdvice ?? 'Isolate the hazard immediately and stay clear.';
-    if (pro) {
-      return {
-        residentMessage: `🚨 CRITICAL SAFETY ALERT: ${advice} Emergency dispatch sent to ${pro.name} (${pro.role}), ETA window ${start}–${end}. Ops team notified for live follow-up.`,
-        proMessage: `🚨 PRIORITY DISPATCH (${householdName}): ${task.title}. Window ${start}–${end}. Hazards: ${task.safetyFlags.join(', ') || 'critical'}. Call resident upon departure.`,
-      };
-    }
-    return {
-      residentMessage: `🚨 CRITICAL SAFETY ALERT: ${advice} No matching pro is currently free — escalated immediately to human ops & emergency services.`,
-      proMessage: null,
-    };
-  }
-
-  if (!pro) {
-    return {
-      residentMessage: `We logged "${task.title}" (${task.category}, ${task.urgency} priority), but no skilled pro has a conflict-free slot today. Queued for manual ops confirmation.`,
-      proMessage: null,
-    };
-  }
-
-  const blackoutNote = conflictsAvoided.length > 0 ? ` (${conflictsAvoided[0]})` : '';
-  return {
-    residentMessage: `Confirmed: ${pro.name} is scheduled for "${task.title}" from ${start} to ${end}${blackoutNote}.`,
-    proMessage: `Hi ${pro.name.split(' ')[0]}, assigned: ${task.title} at ${householdName}, ${start}–${end} (~${task.estimatedMinutes} min).`,
+    languageBonus,
+    total: skillMatch + proximity + clampedRating + loadBalance + languageBonus,
   };
 }
 
@@ -88,6 +68,7 @@ export function scheduleTasks(
   currentTimeHHMM: string,
   householdName: string,
   enforceConstraints = true,
+  residentLanguage: LanguageCode = 'en',
 ): ScheduledTask[] {
   const currentMin = toMinutes(currentTimeHHMM);
   const workingSchedule = [...existingSchedule];
@@ -127,13 +108,13 @@ export function scheduleTasks(
         const proJobs = workingSchedule.filter(
           (s) => s.proId === pro.id && (s.status === 'scheduled' || s.status === 'escalated'),
         );
-        const score = scorePro(pro, task, proJobs.length);
+        const score = scorePro(pro, task, proJobs.length, residentLanguage);
 
         const searchStart = Math.max(winStart, shiftStart, Math.ceil(currentMin / STEP_MIN) * STEP_MIN);
         const latestStart = Math.min(winEnd, shiftEnd) - task.estimatedMinutes;
         if (latestStart < searchStart) continue;
 
-        let avoided = new Set<string>();
+        const avoided = new Set<string>();
 
         for (let t = searchStart; t <= latestStart; t += STEP_MIN) {
           const end = t + task.estimatedMinutes;
@@ -163,7 +144,7 @@ export function scheduleTasks(
             avoided.add('Bypassed blackout/queue due to CRITICAL safety override');
           }
 
-          // Pick the earliest feasible slot, breaking ties by highest pro score
+          // Earliest feasible slot, tie-broken by total score (includes +5 language match bonus!)
           const isBetter =
             !bestCandidate ||
             t < bestCandidate.startMin ||
@@ -178,7 +159,7 @@ export function scheduleTasks(
               conflictsAvoided: Array.from(avoided).slice(0, 2),
             };
           }
-          break; // earliest valid slot for this pro
+          break;
         }
       }
     }
@@ -188,14 +169,29 @@ export function scheduleTasks(
     if (bestCandidate) {
       const start = toHHMM(bestCandidate.startMin);
       const end = toHHMM(bestCandidate.endMin);
-      const msgs = buildMessages(
-        task,
-        bestCandidate.pro,
+      const proLang: LanguageCode = bestCandidate.pro.preferredLanguage ?? 'en';
+      const residentMessage = formatResidentMessage(residentLanguage, {
+        isCritical,
+        advice: task.escalationAdvice,
+        proName: bestCandidate.pro.name,
+        title: task.title,
+        category: task.category,
+        urgency: task.urgency,
         start,
         end,
-        bestCandidate.conflictsAvoided,
+        conflictsAvoided: bestCandidate.conflictsAvoided,
+      });
+      const proMessage = formatProMessage(proLang, {
+        isCritical,
+        proFirstName: bestCandidate.pro.name.split(' ')[0]!,
         householdName,
-      );
+        title: task.title,
+        start,
+        end,
+        estimatedMinutes: task.estimatedMinutes,
+        safetyFlags: task.safetyFlags,
+      });
+
       const status = isCritical ? 'escalated' : 'scheduled';
       const scheduled: ScheduledTask = {
         taskId: task.id,
@@ -205,6 +201,8 @@ export function scheduleTasks(
         status,
         proId: bestCandidate.pro.id,
         proName: bestCandidate.pro.name,
+        proLanguage: proLang,
+        residentLanguage,
         start,
         end,
         estimatedMinutes: task.estimatedMinutes,
@@ -212,10 +210,10 @@ export function scheduleTasks(
         safetyOverride: task.safetyOverride,
         conflictsAvoided: bestCandidate.conflictsAvoided,
         scoreBreakdown: bestCandidate.score,
-        reasoning: `${task.reasoning} Assigned ${bestCandidate.pro.name} (score ${bestCandidate.score.total}/100: skill ${bestCandidate.score.skillMatch}, proximity ${bestCandidate.score.proximity}, rating ${bestCandidate.score.rating}, load ${bestCandidate.score.loadBalance}).`,
+        reasoning: `${task.reasoning} Assigned ${bestCandidate.pro.name} (score ${bestCandidate.score.total}/100: skill ${bestCandidate.score.skillMatch}, prox ${bestCandidate.score.proximity}, rating ${bestCandidate.score.rating}, load ${bestCandidate.score.loadBalance}, lang +${bestCandidate.score.languageBonus}).`,
         escalationAdvice: task.escalationAdvice,
-        residentMessage: msgs.residentMessage,
-        proMessage: msgs.proMessage,
+        residentMessage,
+        proMessage,
         createdAt: nowIso,
       };
       workingSchedule.push(scheduled);
@@ -223,7 +221,16 @@ export function scheduleTasks(
     } else {
       const fallbackStart = toHHMM(currentMin);
       const fallbackEnd = toHHMM(currentMin + task.estimatedMinutes);
-      const msgs = buildMessages(task, null, fallbackStart, fallbackEnd, [], householdName);
+      const residentMessage = formatResidentMessage(residentLanguage, {
+        isCritical,
+        advice: task.escalationAdvice,
+        proName: null,
+        title: task.title,
+        category: task.category,
+        urgency: task.urgency,
+        start: fallbackStart,
+        end: fallbackEnd,
+      });
       const scheduled: ScheduledTask = {
         taskId: task.id,
         title: task.title,
@@ -232,6 +239,8 @@ export function scheduleTasks(
         status: isCritical ? 'escalated' : 'unassigned',
         proId: null,
         proName: null,
+        proLanguage: null,
+        residentLanguage,
         start: fallbackStart,
         end: fallbackEnd,
         estimatedMinutes: task.estimatedMinutes,
@@ -241,7 +250,7 @@ export function scheduleTasks(
         scoreBreakdown: null,
         reasoning: `${task.reasoning} No conflict-free skilled pro slot available today.`,
         escalationAdvice: task.escalationAdvice,
-        residentMessage: msgs.residentMessage,
+        residentMessage,
         proMessage: null,
         createdAt: nowIso,
       };

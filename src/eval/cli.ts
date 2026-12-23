@@ -9,7 +9,7 @@ function bar(pct: number): string {
 async function main() {
   const llmConfig = resolveEnvLLMConfig();
   console.log('\n=============================================================');
-  console.log(' HomeOps AI — Golden Evaluation Suite (20 Household Cases)');
+  console.log(' HomeOps AI — Golden Evaluation Suite (30 Multilingual Cases)');
   console.log('=============================================================\n');
 
   const baseline = await runEvalSuite('v1-naive', { provider: 'local' });
@@ -34,7 +34,7 @@ async function main() {
 
   const failures = candidate.cases.filter((c) => !c.passed);
   if (failures.length === 0) {
-    console.log('All 20 golden cases PASSED in v2-guardrailed!\n');
+    console.log(`All ${candidate.totalCases} golden cases PASSED in v2-guardrailed!\n`);
   } else {
     console.log(`Remaining failures (${failures.length}):`);
     for (const f of failures) {

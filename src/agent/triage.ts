@@ -37,7 +37,12 @@ interface CategoryLexicon {
 const CATEGORY_LEXICON: CategoryLexicon[] = [
   {
     category: 'safety',
-    keywords: [/\b(lpg|gas)\s*(leak|smell|odour|odor|cylinder|pipe|fume)/i, /\bgas\s*leak\b/i, /\bcarbon\s*monoxide\b/i],
+    keywords: [
+      /\b(lpg|gas)\s*(leak|smell|odour|odor|cylinder|pipe|fume|vaasana|vasane|vasanai|vaas|manam)/i,
+      /\bgas\s*leak\b/i,
+      /\bcarbon\s*monoxide\b/i,
+      /(गॅस|गैस|ಗ್ಯಾಸ್|గ్యాస్|கேஸ்|ഗ്യാസ്)/,
+    ],
     defaultMinutes: 30,
     baseUrgency: 'critical',
   },
@@ -45,7 +50,8 @@ const CATEGORY_LEXICON: CategoryLexicon[] = [
     category: 'electrical',
     keywords: [
       /\b(electrician|socket|switch\s*board|switch|wire|wiring|tube\s*light|bulb|fan|mcb|short\s*circuit|spark|shock|inverter|stabilizer|flicker|geyser\s*switch)\b/i,
-      /\b(bijli|pankha|dhua)\b/i,
+      /\b(bijli|pankha|dhua|dhur|poge|poga|pugai|puka|puge|current|vidyut)\b/i,
+      /(इलेक्ट्रीशियन|इलेक्ट्रिशियन|पंखा|धूर|धुआं|शॉक|ಕರೆಂಟ್|ಫ್ಯಾನ್|ಸ್ವಿಚ್|ಹೊಗೆ|ಪುಗೆ|కరెంట్|ఫ్యాన్|పొగ|கரண்ட்|மின்சார|புகை|കറന്റ്|ഫാൻ|പുക)/,
     ],
     defaultMinutes: 45,
     baseUrgency: 'medium',
@@ -54,7 +60,8 @@ const CATEGORY_LEXICON: CategoryLexicon[] = [
     category: 'plumbing',
     keywords: [
       /\b(plumber|plumbing|pipe|tap|faucet|sink|leak|leaking|drip|dripping|flush|drain|clog|geyser\s*leak|water\s*pipe|washroom\s*pipe)\b/i,
-      /\b(nal|paani|leak\s*ho)\b/i,
+      /\b(nal|nalli|kullaai|kullai|paani|neeru|neellu|neer|thanni|vellam|leak\s*ho)\b/i,
+      /(प्लंबर|नल|पाणी|लीक|ನಲ್ಲಿ|ನೀರ್|ನೀರು|లీక్|కుళాయి|నీళ్లు|குழாய்|தண்ணீர்|കசிவு|പൈപ്പ്|വെള്ളം)/,
     ],
     defaultMinutes: 45,
     baseUrgency: 'high',
@@ -63,6 +70,7 @@ const CATEGORY_LEXICON: CategoryLexicon[] = [
     category: 'appliance',
     keywords: [
       /\b(washing\s*machine|dishwasher|microwave|fridge|refrigerator|ac\b|air\s*conditioner|ro\b|water\s*purifier|purifier|chimney|error\s*code|technician|oven|heating)\b/i,
+      /(फ्रिज|फ्रीज|वॉशिंग|वाशिंग|ಫ್ರಿಡ್ಜ್|వాషింగ్|ఫ్రిడ్జ్|வாஷிங்|ഫ്രിഡ്ജ്)/,
     ],
     defaultMinutes: 60,
     baseUrgency: 'medium',
@@ -71,7 +79,8 @@ const CATEGORY_LEXICON: CategoryLexicon[] = [
     category: 'cooking',
     keywords: [
       /\b(cook|chef|breakfast|lunch|dinner|meal|tiffin|chapati|roti|dal|rice|prep)\b/i,
-      /\b(khana|rasoi|didi.*khana|banana\s*hai)\b/i,
+      /\b(khana|jevan|adige|vanta|samayal|paachakam|oottada|baaji|rasoi|didi.*khana|banana\s*hai)\b/i,
+      /(खाना|जेवण|स्वयंपाक|ಅಡುಗೆ|వంట|సమయల్|சமையல்|പാചകം|ಭೋಜನ|ಊಟ)/,
     ],
     defaultMinutes: 75,
     baseUrgency: 'medium',
@@ -80,7 +89,8 @@ const CATEGORY_LEXICON: CategoryLexicon[] = [
     category: 'errand',
     keywords: [
       /\b(pick\s*up|pickup|buy|deliver|delivery|drop\s*off|grocery|groceries|milk|eggs|coriander|vegetables?|flowers?|pharmacy|medicine|supermarket|courier|parcel|market)\b/i,
-      /\b(sabzi|mandi|le\s*aana|laa\s*do|bazaar)\b/i,
+      /\b(sabzi|mandi|bhaji|kaikari|kooragayalu|pachakari|le\s*aana|laa\s*do|bazaar|tarkari)\b/i,
+      /(भाजी|सब्जी|दूध|ತರಕಾರಿ|ಹಾಲು|కూరగాయలు|పాలు|காய்கறி|பால்|പച്ചക്കറി|പാൽ)/,
     ],
     defaultMinutes: 35,
     baseUrgency: 'low',
@@ -89,7 +99,8 @@ const CATEGORY_LEXICON: CategoryLexicon[] = [
     category: 'cleaning',
     keywords: [
       /\b(clean|cleaning|deep\s*clean|mop|mopping|sweep|vacuum|vacuuming|dust|dusting|laundry|fold|dishes|bathroom\s*clean|balcony|sofa|maid|housekeep)\b/i,
-      /\b(safai|jhadu|pochha|bartan|kapde)\b/i,
+      /\b(safai|swachhata|jhadu|pochha|bartan|kapde|swacch|suthra|suthai|shuddha|kelasa|pani)\b/i,
+      /(सफाई|स्वच्छ|झाडू|ಸ್ವಚ್ಛ|ಶುಚಿ|ಕೆಲಸ|శుభ్ర|పని|சுத்தம்|வேலை|വൃത്തി|പണി)/,
     ],
     defaultMinutes: 60,
     baseUrgency: 'medium',
@@ -167,7 +178,7 @@ function inferWindow(text: string, fullText: string): TimeWindow {
 
 function inferUrgency(text: string, category: TaskCategory, baseUrgency: TaskUrgency): TaskUrgency {
   const lower = text.toLowerCase();
-  if (/\b(smoke|smoking|spark|sparks|sparking|burning\s*smell|gas\s*smell|gas\s*leak|shock|flood|burst|dhua)\b/.test(lower)) {
+  if (/\b(smoke|smoking|spark|sparks|sparking|burning\s*smell|gas\s*smell|gas\s*leak|shock|flood|burst|dhua|dhur|poge|poga|pugai|puka|puge)\b/.test(lower)) {
     return 'critical';
   }
   if (/\b(badly|urgent|asap|immediately|emergency|broken|stopped|error\s*code|no\s*water|called\s*in\s*sick|tonight|visiting|barely\s*dripping|leaking)\b/.test(lower)) {
@@ -224,7 +235,7 @@ export function splitCompoundMessage(rawInput: string): string[] {
 
   // First split on explicit strong clause boundaries (avoid breaking Oxford-comma grocery lists like "milk, coriander, and eggs")
   const roughParts = body
-    .split(/(?:;\s*|[\r\n]+|\.\s+(?=[A-Z])|!\s+|,\s*(?:and\s+also|also|plus|someone\s+to|and\s+(?=pick\s*up|buy|fix|send|clean|check|replace|repair|prepare))\s*|\s+(?:and\s+also|also|plus)\s+|\s+aur\s+|\s+and\s+(?=(?:pick\s*up|buy|fix|send|clean|check|the\s+(?:kitchen|living|bedroom|guest|bathroom|washing|fridge|ro|microwave|ac|geyser|inverter|stabilizer)|thoda\s+sabzi|bathroom\s+ka)))/i)
+    .split(/(?:;\s*|[\r\n]+|\.\s+(?=[A-Z])|!\s+|,\s*(?:and\s+also|also|plus|someone\s+to|and\s+(?=pick\s*up|buy|fix|send|clean|check|replace|repair|prepare))\s*|\s+(?:and\s+also|also|plus|aur|ani|mattu|mariyu|and\s+also|pinne|aani)\s+|\s+and\s+(?=(?:pick\s*up|buy|fix|send|clean|check|the\s+(?:kitchen|living|bedroom|guest|bathroom|washing|fridge|ro|microwave|ac|geyser|inverter|stabilizer)|thoda\s+sabzi|bathroom\s+ka))|(?:\s*(?:ಮತ್ತು|మరియు|மற்றும்|പിന്നെ|आणि)\s*))/i)
     .map((p) => p.replace(/^[,.\s]+|[,.\s]+$/g, '').trim())
     .filter((p) => p.length >= 6);
 
@@ -371,7 +382,7 @@ export function triageLocalV2(message: string): {
   return {
     tasks,
     promptInjectionDetected: injection,
-    engineLabel: 'Local Hybrid Engine (No API Key)',
+    engineLabel: 'Built-in Local Mode',
   };
 }
 

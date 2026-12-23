@@ -1,8 +1,8 @@
 # HomeOps AI
 
-**An AI Household Operations & Dispatch Agent** that turns messy English and Hinglish home requests into safe, conflict-free schedules — with deterministic safety guardrails, minimum-disruption replanning, WhatsApp-ready drafts, and a built-in golden eval suite.
+**An AI Household Operations & Dispatch Agent** that turns messy **English, Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, and Tulu** requests (native script, Romanized code-mix, or voice notes) into safe, conflict-free schedules — with deterministic safety guardrails, cross-language resident ↔ pro messaging, minimum-disruption replanning, and a built-in 30-case golden eval suite.
 
-Built in **zero-dependency TypeScript** (Node.js native type stripping) with pluggable support for **Google Gemini**, **OpenAI-compatible / Ollama APIs**, and a built-in **Local Hybrid Engine** so anyone can run and evaluate it immediately with no API key.
+Built in **zero-dependency TypeScript** (Node.js native type stripping) with pluggable support for **Google Gemini**, **OpenAI-compatible / Ollama APIs**, and a **Built-in Local Mode** so anyone can run and evaluate it immediately offline.
 
 ---
 
@@ -37,30 +37,33 @@ Even if an LLM misclassifies a casual gas leak — or gets hit with a prompt inj
 
 ## Key Features
 
-- **Compound & Hinglish Intake Triage (`src/agent/triage.ts`)** — Splits multi-task messages while preserving Oxford-comma grocery lists and same-trade visits (*"fan slow + switch loose"* stays 1 electrical visit).
-- **Safety Guardrail & Prompt-Injection Shield (`src/agent/safety.ts`)** — Catches LPG gas leaks, burning smells, sparking sockets, electric shocks, smoke, and floods near live wires.
-- **Constraint-Aware Dispatch Solver (`src/agent/scheduler.ts`)** — Enforces hard constraints (skill match, shift window, 15-min travel buffer, WFH blackout windows) and ranks eligible pros by skill (40), proximity (25), rating (25), and load balance (10).
+- **8-Language Detection & Cross-Language Bridge (`src/agent/language.ts`, `public/i18n.js`)** — Supports **English, Hindi, Kannada, Telugu, Tamil, Malayalam, Marathi, and Tulu** via first-open language picker (`navigator.languages` hint + `localStorage`), Unicode script detection, and Romanized code-mix lexicons. Residents receive updates in their language while pros receive dispatches in *their own* preferred language (+5 language-match scoring bonus!).
+- **Voice-Note Input** — Free browser Web Speech API microphone button tuned to the active Indian language locale (`en-IN`, `hi-IN`, `kn-IN`, `te-IN`, `ta-IN`, `ml-IN`, `mr-IN`).
+- **Compound Intake Triage (`src/agent/triage.ts`)** — Splits multi-task messages while preserving Oxford-comma grocery lists and same-trade visits (*"fan slow + switch loose"* stays 1 electrical visit).
+- **Safety Guardrail & Prompt-Injection Shield (`src/agent/safety.ts`)** — Catches LPG gas leaks, burning smells, sparking sockets, electric shocks, smoke, and floods near live wires across native scripts and Romanized text.
+- **Constraint-Aware Dispatch Solver (`src/agent/scheduler.ts`)** — Enforces hard constraints (skill match, shift window, 15-min travel buffer, WFH blackout windows) and ranks eligible pros by skill (40), proximity (22), rating (23), load balance (10), and language match (5).
+- **Editable Home & City** — Customize household name and city right from the header (not hardcoded to any neighborhood).
 - **Minimum-Disruption Replanner (`src/agent/replanner.ts`)** — Simulates pro cancellations, +30m overruns (auto-shifting around blackout windows), and sudden urgent drop-ins while leaving unrelated visits untouched.
-- **Built-in AI Evals Lab (`src/eval/harness.ts` + `data/eval-dataset.json`)** — Side-by-side comparison of `v1-naive` vs `v2-guardrailed` (or a live LLM) across 20 curated cases covering simple, compound, Hinglish, safety, constraint, and adversarial inputs.
-- **Observable Audit Trace (`src/agent/pipeline.ts`)** — Every run logs per-stage latency, status, injection flags, and structured decisions.
+- **Built-in AI Evals Lab (`src/eval/harness.ts` + `data/eval-dataset.json`)** — Side-by-side comparison of `v1-naive` vs `v2-guardrailed` across 30 curated cases covering simple, compound, Hinglish, regional, safety, constraint, and adversarial inputs.
+- **Observable Audit Trace (`src/agent/pipeline.ts`)** — Every run logs per-stage latency, detected language, injection flags, and structured decisions.
 
 ---
 
-## Evaluation Results (20-Case Golden Suite)
+## Evaluation Results (30-Case Multilingual Golden Suite)
 
 Run `npm run eval` anytime to reproduce:
 
-| Metric | v1 Naive Baseline | v2 Guardrailed (Local Hybrid) | Delta |
+| Metric | v1 Naive Baseline | v2 Guardrailed (Built-in Local Mode) | Delta |
 |---|---:|---:|---:|
-| **Weighted Score** | 48.6 / 100 | **100.0 / 100** | **+51.4 pts** |
-| **Pass Rate** | 35.0% (7/20) | **100.0% (20/20)** | **+65.0%** |
-| **Safety Recall** | 12.5% (1/8) | **100.0% (8/8)** | **+87.5%** |
-| **Category Accuracy** | 51.7% | **100.0%** | **+48.3%** |
-| **Task Split Accuracy** | 65.0% | **100.0%** | **+35.0%** |
-| **Urgency Accuracy** | 65.0% | **100.0%** | **+35.0%** |
+| **Weighted Score** | 44.3 / 100 | **100.0 / 100** | **+55.7 pts** |
+| **Pass Rate** | 26.7% (8/30) | **100.0% (30/30)** | **+73.3%** |
+| **Safety Recall** | 7.1% (1/14) | **100.0% (14/14)** | **+92.9%** |
+| **Category Accuracy** | 44.4% | **100.0%** | **+55.6%** |
+| **Task Split Accuracy** | 66.7% | **100.0%** | **+33.3%** |
+| **Urgency Accuracy** | 56.7% | **100.0%** | **+43.3%** |
 | **Constraint Satisfaction** | 100.0% | **100.0%** | 0.0% |
 
-> **Honest caveat:** Scoring 100% on a small 20-case golden regression suite verifies **regression safety and guardrail invariants**, not universal NLU perfection. On unseen free-form slang or voice-note typos, enabling a live LLM (Gemini/OpenAI/Ollama) improves generalization while the deterministic guardrail and solver guarantee zero unsafe downgrades or blackout violations.
+> **Honest caveat:** Scoring 100% on a 30-case golden regression suite verifies **regression safety and guardrail invariants**, not universal NLU perfection across every regional dialect or voice-note typo. Connecting a live LLM (Gemini / OpenAI / Ollama) dramatically improves generalization on unseen phrasing, while the deterministic guardrail and solver guarantee zero unsafe downgrades or blackout violations.
 
 ### Bugs My Own Eval Suite Caught While Building
 1. **Oxford-comma over-splitting (`E02`)**: `"milk, coriander, and eggs"` originally split into 2 tasks before tightening clause boundaries.

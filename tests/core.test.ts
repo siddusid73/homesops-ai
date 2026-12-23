@@ -80,6 +80,38 @@ describe('HomeOps AI core pipeline', () => {
     const moved = res.updatedSchedule.find((s) => s.taskId === 'seed-task-1')!;
     assert.ok(toMinutes(moved.start) >= toMinutes('12:00'));
   });
+
+  it('detects regional Indian languages and drafts cross-language pro messages', async () => {
+    const state = { ...loadSeedState(), schedule: [], currentTime: '09:00' };
+    const teRes = await runHomeOpsPipeline(
+      'Ivvala sayantram vanta cheyandi mariyu kooragayalu koncham theeskoni randi.',
+      state,
+      { provider: 'local' },
+      'v2-guardrailed',
+    );
+    assert.equal(teRes.detectedLanguage, 'te');
+    assert.equal(teRes.tasks.length, 2);
+    assert.ok(teRes.assignments.some((a) => a.proLanguage && a.proMessage));
+
+    const knGas = await runHomeOpsPipeline(
+      'ಅಡುಗೆಮನೆಯಲ್ಲಿ ಗ್ಯಾಸ್ ವಾಸನೆ ಬರ್ತಿದೆ!',
+      state,
+      { provider: 'local' },
+      'v2-guardrailed',
+    );
+    assert.equal(knGas.detectedLanguage, 'kn');
+    assert.equal(knGas.tasks[0]?.urgency, 'critical');
+    assert.ok(knGas.tasks[0]?.safetyFlags.includes('gas_leak_hazard'));
+
+    const tuluSmoke = await runHomeOpsPipeline(
+      'ಇಲ್ಲಡ್ ಸ್ವಿಚ್ ಬೋರ್ಡ್‌ಡ್ ಪುಗೆ ಬರ್ಪುಂಡು!',
+      state,
+      { provider: 'local' },
+      'v2-guardrailed',
+    );
+    assert.equal(tuluSmoke.detectedLanguage, 'tcu');
+    assert.equal(tuluSmoke.tasks[0]?.urgency, 'critical');
+  });
 });
 
 describe('Golden evaluation suite', () => {
