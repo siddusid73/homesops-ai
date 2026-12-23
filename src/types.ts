@@ -5,6 +5,7 @@ export type TaskCategory =
   | 'cooking'
   | 'appliance'
   | 'errand'
+  | 'pest_control'
   | 'safety';
 
 export type TaskUrgency = 'critical' | 'high' | 'medium' | 'low';

@@ -20,13 +20,22 @@
       "id": "pro-ramesh",
       "name": "Ramesh Gowda",
       "role": "Senior Plumbing & Utility Specialist",
-      "skills": ["plumbing", "appliance", "safety"],
+      "skills": [
+        "plumbing",
+        "appliance",
+        "safety"
+      ],
       "rating": 4.9,
       "completedJobs": 312,
       "shiftStart": "08:00",
       "shiftEnd": "19:00",
       "distanceKm": 0.9,
-      "languages": ["Kannada", "Tulu", "Hindi", "English"],
+      "languages": [
+        "Kannada",
+        "Tulu",
+        "Hindi",
+        "English"
+      ],
       "preferredLanguage": "kn",
       "available": true,
       "phoneMask": "+91 ••••• 4102",
@@ -36,13 +45,20 @@
       "id": "pro-lakshmi",
       "name": "Lakshmi Devi",
       "role": "Home Care & Deep Cleaning Lead",
-      "skills": ["cleaning", "errand"],
+      "skills": [
+        "cleaning",
+        "errand"
+      ],
       "rating": 4.86,
       "completedJobs": 428,
       "shiftStart": "07:30",
       "shiftEnd": "17:30",
       "distanceKm": 0.6,
-      "languages": ["Tamil", "Kannada", "Hindi"],
+      "languages": [
+        "Tamil",
+        "Kannada",
+        "Hindi"
+      ],
       "preferredLanguage": "ta",
       "available": true,
       "phoneMask": "+91 ••••• 8814",
@@ -52,13 +68,22 @@
       "id": "pro-suresh",
       "name": "Suresh Nair",
       "role": "Licensed Electrician & Safety Tech",
-      "skills": ["electrical", "appliance", "safety"],
+      "skills": [
+        "electrical",
+        "appliance",
+        "safety"
+      ],
       "rating": 4.92,
       "completedJobs": 276,
       "shiftStart": "08:30",
       "shiftEnd": "20:30",
       "distanceKm": 1.2,
-      "languages": ["Malayalam", "English", "Kannada", "Hindi"],
+      "languages": [
+        "Malayalam",
+        "English",
+        "Kannada",
+        "Hindi"
+      ],
       "preferredLanguage": "ml",
       "available": true,
       "phoneMask": "+91 ••••• 2093",
@@ -68,13 +93,21 @@
       "id": "pro-anita",
       "name": "Anita Deshmukh",
       "role": "Household Cook & Prep Specialist",
-      "skills": ["cooking", "cleaning"],
+      "skills": [
+        "cooking",
+        "cleaning"
+      ],
       "rating": 4.88,
       "completedJobs": 389,
       "shiftStart": "07:00",
       "shiftEnd": "20:30",
       "distanceKm": 1.1,
-      "languages": ["Marathi", "Hindi", "Konkani", "English"],
+      "languages": [
+        "Marathi",
+        "Hindi",
+        "Konkani",
+        "English"
+      ],
       "preferredLanguage": "mr",
       "available": true,
       "phoneMask": "+91 ••••• 5540",
@@ -84,13 +117,23 @@
       "id": "pro-karthik",
       "name": "Karthik Reddy",
       "role": "Plumbing, Appliance & Home Errands",
-      "skills": ["plumbing", "appliance", "errand", "cleaning"],
+      "skills": [
+        "plumbing",
+        "appliance",
+        "errand",
+        "cleaning"
+      ],
       "rating": 4.78,
       "completedJobs": 218,
       "shiftStart": "08:30",
       "shiftEnd": "21:00",
       "distanceKm": 1.5,
-      "languages": ["Telugu", "Kannada", "Hindi", "English"],
+      "languages": [
+        "Telugu",
+        "Kannada",
+        "Hindi",
+        "English"
+      ],
       "preferredLanguage": "te",
       "available": true,
       "phoneMask": "+91 ••••• 7731",
@@ -100,13 +143,22 @@
       "id": "pro-meena",
       "name": "Meena Shetty",
       "role": "Evening Cook & Kitchen Reset",
-      "skills": ["cooking", "errand", "cleaning"],
+      "skills": [
+        "cooking",
+        "errand",
+        "cleaning"
+      ],
       "rating": 4.84,
       "completedJobs": 245,
       "shiftStart": "13:00",
       "shiftEnd": "21:30",
       "distanceKm": 1.4,
-      "languages": ["Tulu", "Kannada", "Konkani", "English"],
+      "languages": [
+        "Tulu",
+        "Kannada",
+        "Konkani",
+        "English"
+      ],
       "preferredLanguage": "tcu",
       "available": true,
       "phoneMask": "+91 ••••• 3129",
@@ -116,13 +168,22 @@
       "id": "pro-imran",
       "name": "Imran Khan",
       "role": "Master Electrician & Wiring Safety",
-      "skills": ["electrical", "safety", "appliance"],
+      "skills": [
+        "electrical",
+        "safety",
+        "appliance"
+      ],
       "rating": 4.89,
       "completedJobs": 304,
       "shiftStart": "08:00",
       "shiftEnd": "21:00",
       "distanceKm": 1.3,
-      "languages": ["Urdu", "Hindi", "Telugu", "English"],
+      "languages": [
+        "Urdu",
+        "Hindi",
+        "Telugu",
+        "English"
+      ],
       "preferredLanguage": "ur",
       "available": true,
       "phoneMask": "+91 ••••• 6618",
@@ -132,13 +193,22 @@
       "id": "pro-priya",
       "name": "Priya Chatterjee",
       "role": "Deep Cleaning & Home Organizer",
-      "skills": ["cleaning", "cooking", "errand"],
+      "skills": [
+        "cleaning",
+        "cooking",
+        "errand"
+      ],
       "rating": 4.83,
       "completedJobs": 192,
       "shiftStart": "08:00",
       "shiftEnd": "19:30",
       "distanceKm": 1.7,
-      "languages": ["Bengali", "Assamese", "Hindi", "English"],
+      "languages": [
+        "Bengali",
+        "Assamese",
+        "Hindi",
+        "English"
+      ],
       "preferredLanguage": "bn",
       "available": true,
       "phoneMask": "+91 ••••• 9042",
@@ -148,13 +218,22 @@
       "id": "pro-kiran",
       "name": "Kiran Patel",
       "role": "RO, AC & Kitchen Appliance Tech",
-      "skills": ["appliance", "electrical", "plumbing"],
+      "skills": [
+        "appliance",
+        "electrical",
+        "plumbing"
+      ],
       "rating": 4.8,
       "completedJobs": 231,
       "shiftStart": "09:00",
       "shiftEnd": "20:00",
       "distanceKm": 1.9,
-      "languages": ["Gujarati", "Hindi", "Marathi", "English"],
+      "languages": [
+        "Gujarati",
+        "Hindi",
+        "Marathi",
+        "English"
+      ],
       "preferredLanguage": "gu",
       "available": true,
       "phoneMask": "+91 ••••• 1190",
@@ -164,13 +243,22 @@
       "id": "pro-harpreet",
       "name": "Harpreet Singh",
       "role": "Utility, Plumbing & Emergency Repair",
-      "skills": ["plumbing", "electrical", "safety", "errand"],
+      "skills": [
+        "plumbing",
+        "electrical",
+        "safety",
+        "errand"
+      ],
       "rating": 4.91,
       "completedJobs": 287,
       "shiftStart": "07:30",
       "shiftEnd": "20:30",
       "distanceKm": 1.6,
-      "languages": ["Punjabi", "Hindi", "English"],
+      "languages": [
+        "Punjabi",
+        "Hindi",
+        "English"
+      ],
       "preferredLanguage": "pa",
       "available": true,
       "phoneMask": "+91 ••••• 5274",
@@ -180,13 +268,21 @@
       "id": "pro-biswajit",
       "name": "Biswajit Mohanty",
       "role": "Home Errands, Cleaning & Support",
-      "skills": ["errand", "cleaning", "plumbing"],
+      "skills": [
+        "errand",
+        "cleaning",
+        "plumbing"
+      ],
       "rating": 4.76,
       "completedJobs": 148,
       "shiftStart": "08:00",
       "shiftEnd": "21:00",
-      "distanceKm": 2.0,
-      "languages": ["Odia", "Bengali", "Hindi"],
+      "distanceKm": 2,
+      "languages": [
+        "Odia",
+        "Bengali",
+        "Hindi"
+      ],
       "preferredLanguage": "or",
       "available": true,
       "phoneMask": "+91 ••••• 8403",
@@ -196,13 +292,22 @@
       "id": "pro-srilakshmi",
       "name": "Srilakshmi Rao",
       "role": "Family Cook & Meal Prep Lead",
-      "skills": ["cooking", "cleaning", "errand"],
+      "skills": [
+        "cooking",
+        "cleaning",
+        "errand"
+      ],
       "rating": 4.93,
       "completedJobs": 401,
       "shiftStart": "07:30",
       "shiftEnd": "20:00",
-      "distanceKm": 1.0,
-      "languages": ["Telugu", "Tamil", "Kannada", "English"],
+      "distanceKm": 1,
+      "languages": [
+        "Telugu",
+        "Tamil",
+        "Kannada",
+        "English"
+      ],
       "preferredLanguage": "te",
       "available": true,
       "phoneMask": "+91 ••••• 3781",
@@ -212,13 +317,21 @@
       "id": "pro-vijay",
       "name": "Vijay Kumar",
       "role": "Leak Detection & Bathroom Plumbing Tech",
-      "skills": ["plumbing", "safety"],
+      "skills": [
+        "plumbing",
+        "safety"
+      ],
       "rating": 4.84,
       "completedJobs": 263,
       "shiftStart": "08:00",
       "shiftEnd": "20:30",
       "distanceKm": 1.4,
-      "languages": ["Tamil", "Telugu", "English", "Hindi"],
+      "languages": [
+        "Tamil",
+        "Telugu",
+        "English",
+        "Hindi"
+      ],
       "preferredLanguage": "ta",
       "available": true,
       "phoneMask": "+91 ••••• 9120",
@@ -228,13 +341,20 @@
       "id": "pro-deepak",
       "name": "Deepak Verma",
       "role": "Certified Inverter, MCB & Safety Electrician",
-      "skills": ["electrical", "safety"],
+      "skills": [
+        "electrical",
+        "safety"
+      ],
       "rating": 4.9,
       "completedJobs": 319,
       "shiftStart": "09:00",
       "shiftEnd": "21:30",
       "distanceKm": 1.3,
-      "languages": ["Hindi", "Punjabi", "English"],
+      "languages": [
+        "Hindi",
+        "Punjabi",
+        "English"
+      ],
       "preferredLanguage": "hi",
       "available": true,
       "phoneMask": "+91 ••••• 6045",
@@ -244,13 +364,20 @@
       "id": "pro-sunita",
       "name": "Sunita Patil",
       "role": "Deep Cleaning & Sofa Sanitization Specialist",
-      "skills": ["cleaning", "errand"],
+      "skills": [
+        "cleaning",
+        "errand"
+      ],
       "rating": 4.87,
       "completedJobs": 356,
       "shiftStart": "07:30",
       "shiftEnd": "18:30",
       "distanceKm": 1.1,
-      "languages": ["Marathi", "Kannada", "Hindi"],
+      "languages": [
+        "Marathi",
+        "Kannada",
+        "Hindi"
+      ],
       "preferredLanguage": "mr",
       "available": true,
       "phoneMask": "+91 ••••• 7312",
@@ -260,13 +387,20 @@
       "id": "pro-arjun",
       "name": "Arjun Menon",
       "role": "AC, Fridge & Washing Machine Engineer",
-      "skills": ["appliance", "electrical"],
+      "skills": [
+        "appliance",
+        "electrical"
+      ],
       "rating": 4.88,
       "completedJobs": 244,
       "shiftStart": "08:30",
       "shiftEnd": "20:00",
       "distanceKm": 1.5,
-      "languages": ["Malayalam", "Tamil", "English"],
+      "languages": [
+        "Malayalam",
+        "Tamil",
+        "English"
+      ],
       "preferredLanguage": "ml",
       "available": true,
       "phoneMask": "+91 ••••• 2841",
@@ -276,13 +410,21 @@
       "id": "pro-bhavna",
       "name": "Bhavna Joshi",
       "role": "North & South Indian Home Cook",
-      "skills": ["cooking", "cleaning"],
+      "skills": [
+        "cooking",
+        "cleaning"
+      ],
       "rating": 4.82,
       "completedJobs": 198,
       "shiftStart": "07:00",
       "shiftEnd": "19:30",
       "distanceKm": 1.6,
-      "languages": ["Gujarati", "Hindi", "Marathi", "English"],
+      "languages": [
+        "Gujarati",
+        "Hindi",
+        "Marathi",
+        "English"
+      ],
       "preferredLanguage": "gu",
       "available": true,
       "phoneMask": "+91 ••••• 4498",
@@ -292,13 +434,22 @@
       "id": "pro-manjunath",
       "name": "Manjunath Bhat",
       "role": "Evening Plumbing & Geyser Specialist",
-      "skills": ["plumbing", "appliance", "safety"],
+      "skills": [
+        "plumbing",
+        "appliance",
+        "safety"
+      ],
       "rating": 4.85,
       "completedJobs": 271,
       "shiftStart": "11:00",
       "shiftEnd": "21:30",
       "distanceKm": 1.2,
-      "languages": ["Kannada", "Tulu", "Konkani", "English"],
+      "languages": [
+        "Kannada",
+        "Tulu",
+        "Konkani",
+        "English"
+      ],
       "preferredLanguage": "kn",
       "available": true,
       "phoneMask": "+91 ••••• 5509",
@@ -308,13 +459,22 @@
       "id": "pro-fatima",
       "name": "Fatima Begum",
       "role": "Hygiene Cleaning & Kitchen Care Lead",
-      "skills": ["cleaning", "cooking", "errand"],
+      "skills": [
+        "cleaning",
+        "cooking",
+        "errand"
+      ],
       "rating": 4.91,
       "completedJobs": 334,
       "shiftStart": "08:00",
       "shiftEnd": "19:00",
-      "distanceKm": 1.0,
-      "languages": ["Urdu", "Hindi", "Kannada", "Telugu"],
+      "distanceKm": 1,
+      "languages": [
+        "Urdu",
+        "Hindi",
+        "Kannada",
+        "Telugu"
+      ],
       "preferredLanguage": "ur",
       "available": true,
       "phoneMask": "+91 ••••• 8163",
@@ -324,17 +484,96 @@
       "id": "pro-sourav",
       "name": "Sourav Das",
       "role": "Express Grocery, Pharmacy & Errand Runner",
-      "skills": ["errand", "cleaning"],
+      "skills": [
+        "errand",
+        "cleaning"
+      ],
       "rating": 4.79,
       "completedJobs": 182,
       "shiftStart": "07:30",
       "shiftEnd": "21:30",
       "distanceKm": 0.8,
-      "languages": ["Bengali", "Assamese", "Odia", "Hindi"],
+      "languages": [
+        "Bengali",
+        "Assamese",
+        "Odia",
+        "Hindi"
+      ],
       "preferredLanguage": "as",
       "available": true,
       "phoneMask": "+91 ••••• 3927",
       "hourlyRateInr": 199
+    },
+    {
+      "id": "pro-nagaraj",
+      "name": "Nagaraj Shetty",
+      "role": "Certified Bedbug & Pest Control Specialist",
+      "skills": [
+        "pest_control",
+        "cleaning"
+      ],
+      "rating": 4.92,
+      "completedJobs": 284,
+      "shiftStart": "08:00",
+      "shiftEnd": "20:00",
+      "distanceKm": 1.1,
+      "languages": [
+        "Kannada",
+        "Tulu",
+        "Hindi",
+        "English"
+      ],
+      "preferredLanguage": "kn",
+      "available": true,
+      "phoneMask": "+91 ••••• 6412",
+      "hourlyRateInr": 800
+    },
+    {
+      "id": "pro-venkatesh",
+      "name": "Venkatesh Naidu",
+      "role": "Termite, Cockroach & Bedbug Technician",
+      "skills": [
+        "pest_control",
+        "safety"
+      ],
+      "rating": 4.88,
+      "completedJobs": 219,
+      "shiftStart": "09:00",
+      "shiftEnd": "21:00",
+      "distanceKm": 1.4,
+      "languages": [
+        "Telugu",
+        "Tamil",
+        "English",
+        "Hindi"
+      ],
+      "preferredLanguage": "te",
+      "available": true,
+      "phoneMask": "+91 ••••• 7205",
+      "hourlyRateInr": 800
+    },
+    {
+      "id": "pro-pradeep",
+      "name": "Pradeep Kulkarni",
+      "role": "Eco-Safe Fumigation & Pest Control Lead",
+      "skills": [
+        "pest_control",
+        "cleaning"
+      ],
+      "rating": 4.86,
+      "completedJobs": 196,
+      "shiftStart": "08:30",
+      "shiftEnd": "19:30",
+      "distanceKm": 1.6,
+      "languages": [
+        "Marathi",
+        "Hindi",
+        "English"
+      ],
+      "preferredLanguage": "mr",
+      "available": true,
+      "phoneMask": "+91 ••••• 3891",
+      "hourlyRateInr": 800
     }
   ],
   "blackouts": [
@@ -372,7 +611,9 @@
       "arrivalOtp": "4821",
       "safetyFlags": [],
       "safetyOverride": false,
-      "conflictsAvoided": ["Scheduled before Busy / WFH Call (11:00-12:00)"],
+      "conflictsAvoided": [
+        "Scheduled before Busy / WFH Call (11:00-12:00)"
+      ],
       "scoreBreakdown": {
         "skillMatch": 40,
         "proximity": 18,
@@ -404,7 +645,9 @@
       "arrivalOtp": "7314",
       "safetyFlags": [],
       "safetyOverride": false,
-      "conflictsAvoided": ["Avoided Busy / WFH Call (11:00-12:00)"],
+      "conflictsAvoided": [
+        "Avoided Busy / WFH Call (11:00-12:00)"
+      ],
       "scoreBreakdown": {
         "skillMatch": 40,
         "proximity": 15,

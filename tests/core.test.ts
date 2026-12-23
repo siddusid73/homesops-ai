@@ -258,5 +258,20 @@ describe('Area-aware fixed task pricing', () => {
     const errand = calculateTaskPrice('errand', 60, { city: 'Bengaluru' });
     assert.ok(elec.totalInr > metro.totalInr);
     assert.ok(metro.totalInr > errand.totalInr);
+    const pest = calculateTaskPrice('pest_control', 60, { city: 'Bengaluru' });
+    assert.ok(pest.totalInr > elec.totalInr);
+  });
+
+  it('routes bedbug and khatmal issues to certified pest control specialists', async () => {
+    const state = { ...loadSeedState(), schedule: [], currentTime: '09:00' };
+    const res = await runHomeOpsPipeline(
+      'Found bedbugs in our bedroom mattress, need treatment urgently today.',
+      state,
+      { provider: 'local' },
+      'v2-guardrailed',
+    );
+    assert.equal(res.tasks[0]?.category, 'pest_control');
+    assert.ok(res.assignments[0]?.proId !== null);
+    assert.ok(res.assignments[0]?.estimatedCostInr > 0);
   });
 });

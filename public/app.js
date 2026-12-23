@@ -215,7 +215,7 @@ function renderRateCard() {
     strip.innerHTML =
       `<span class="preset-label">Fixed Task Rates:</span>` +
       Object.entries(rc.rates)
-        .map(([cat, rate]) => `<span class="meta-pill">${esc(cat[0].toUpperCase() + cat.slice(1))} <strong>₹${rate}/hr</strong></span>`)
+        .map(([cat, rate]) => `<span class="meta-pill">${esc(cat === 'pest_control' ? 'Pest Control' : cat[0].toUpperCase() + cat.slice(1))} <strong>₹${rate}/hr</strong></span>`)
         .join('');
   }
   const wsSkill = $('ws-skill');
@@ -618,7 +618,7 @@ function renderRosterTab() {
   // Update live specialist counts inside skill filter chips
   document.querySelectorAll('#roster-skill-filters .chip').forEach((chip) => {
     const sk = chip.dataset.skill;
-    const baseName = sk === 'all' ? 'All' : sk[0].toUpperCase() + sk.slice(1);
+    const baseName = sk === 'all' ? 'All' : sk === 'pest_control' ? 'Pest Control' : sk[0].toUpperCase() + sk.slice(1);
     const count = sk === 'all'
       ? appState.professionals.length
       : appState.professionals.filter((p) => p.skills.includes(sk)).length;

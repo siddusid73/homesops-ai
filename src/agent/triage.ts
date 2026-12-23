@@ -21,6 +21,7 @@ const VALID_CATEGORIES: TaskCategory[] = [
   'cooking',
   'appliance',
   'errand',
+  'pest_control',
   'safety',
 ];
 const VALID_URGENCIES: TaskUrgency[] = ['critical', 'high', 'medium', 'low'];
@@ -45,6 +46,16 @@ const CATEGORY_LEXICON: CategoryLexicon[] = [
     ],
     defaultMinutes: 30,
     baseUrgency: 'critical',
+  },
+  {
+    category: 'pest_control',
+    keywords: [
+      /\b(bed\s*bugs?|mattress\s*bugs?|pest\s*control|pest|cockroach(es)?|roach(es)?|termite(s)?|ant(s)?\s*infest|rodent(s)?|rat(s)?|mice|mouse|lizard(s)?|mosquito(es)?|fumigat(e|ion)|spray\s*for\s*bugs|insects?)\b/i,
+      /\b(khatmal|makoda|deemak|keede|chipkali|chuha|machhar|thigane|nalli\s*keede)\b/i,
+      /(खटमल|कॉकरोच|दीमक|चूहा|मच्छर|ತಿಗಣೆ|ಜಿರಳೆ|నల్లులు|బొద్దింక|மூட்டைப்பூச்சி|கரப்பான்|മൂട്ട|പാറ്റ|ढेकूण)/,
+    ],
+    defaultMinutes: 90,
+    baseUrgency: 'high',
   },
   {
     category: 'electrical',
@@ -395,7 +406,7 @@ Return ONLY valid JSON matching this schema:
     {
       "title": "concise action title (<= 65 chars)",
       "originalSnippet": "exact relevant phrase from user message",
-      "category": "plumbing" | "electrical" | "cleaning" | "cooking" | "appliance" | "errand" | "safety",
+      "category": "plumbing" | "electrical" | "cleaning" | "cooking" | "appliance" | "errand" | "pest_control" | "safety",
       "urgency": "critical" | "high" | "medium" | "low",
       "estimatedMinutes": 30-120,
       "preferredWindow": "asap" | "morning" | "afternoon" | "evening" | "any",

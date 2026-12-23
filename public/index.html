@@ -72,7 +72,7 @@
       </div>
       <div class="glance-card">
         <div class="glance-label">Verified Workers</div>
-        <div class="glance-val" id="gl-workers">20</div>
+        <div class="glance-val" id="gl-workers">23</div>
         <div class="glance-sub" id="gl-workers-sub">15 Indian languages</div>
       </div>
       <div class="glance-card">
@@ -209,6 +209,7 @@
                 <option value="cooking">Cooking</option>
                 <option value="appliance">Appliance</option>
                 <option value="errand">Errand</option>
+                <option value="pest_control">Pest Control (Bedbugs / Cockroaches)</option>
               </select>
             </label>
             <label class="field"><span>Start Time</span><input type="time" id="mb-start" value="12:30" required /></label>
@@ -286,7 +287,7 @@
                 <h2 data-i18n="rosterTitle">Service Workers Roster</h2>
                 <p class="muted" data-i18n="rosterSub">Each worker carries skills, shift timings, hourly rate (₹), and preferred language. Filter by service or search by language to see exactly who handles each issue.</p>
               </div>
-              <span class="meta-pill" id="roster-count">20 workers</span>
+              <span class="meta-pill" id="roster-count">23 workers</span>
             </div>
 
             <div class="preset-row" id="roster-skill-filters" style="margin-bottom:10px;">
@@ -297,6 +298,7 @@
               <button type="button" class="chip" data-skill="cooking">Cooking</button>
               <button type="button" class="chip" data-skill="appliance">Appliance</button>
               <button type="button" class="chip" data-skill="errand">Errand</button>
+              <button type="button" class="chip" data-skill="pest_control">Pest Control</button>
               <button type="button" class="chip chip-danger" data-skill="safety">Safety</button>
             </div>
 
@@ -367,6 +369,7 @@
             <div class="form-row-2">
               <label class="field"><span>Primary Skill</span>
                 <select id="ws-skill">
+                  <option value="pest_control">Pest Control (Bedbugs)</option>
                   <option value="plumbing">Plumbing</option>
                   <option value="electrical">Electrical</option>
                   <option value="cleaning">Cleaning</option>
@@ -456,7 +459,7 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 data-i18n="evalTitle">Golden Evaluation Suite (34 Cases: Multilingual, Safety &amp; Fraud)</h2>
+              <h2 data-i18n="evalTitle">Golden Evaluation Suite (36 Cases: Multilingual, Safety &amp; Fraud)</h2>
               <p class="muted" data-i18n="evalSub">Compares v1 Naive Baseline vs v2 Guardrailed Agent across English, Hinglish, regional scripts, safety emergencies, prompt injections, and scam/spam fraud checks.</p>
             </div>
             <button type="button" class="btn btn-primary" id="btn-run-eval" data-i18n="runEvalBtn">Run Eval Suite</button>
@@ -475,7 +478,7 @@
             <div class="eval-table-header">
               <h3>Per-Case Breakdown</h3>
               <div class="filter-row" id="eval-filters">
-                <button type="button" class="chip active" data-filter="all">All (34)</button>
+                <button type="button" class="chip active" data-filter="all">All (36)</button>
                 <button type="button" class="chip" data-filter="fraud">Fraud</button>
                 <button type="button" class="chip" data-filter="safety">Safety</button>
                 <button type="button" class="chip" data-filter="regional">Regional</button>

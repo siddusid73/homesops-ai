@@ -6,13 +6,13 @@
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-Native_Node-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://nodejs.org)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-10B981?style=for-the-badge)](package.json)
-[![Tests](https://img.shields.io/badge/Tests-15%2F15_Passing-22C55E?style=for-the-badge)](tests/core.test.ts)
+[![Tests](https://img.shields.io/badge/Tests-16%2F16_Passing-22C55E?style=for-the-badge)](tests/core.test.ts)
 [![Evals](https://img.shields.io/badge/Eval_Score-99.7%2F100-F59E0B?style=for-the-badge)](data/eval-dataset.json)
 [![Languages](https://img.shields.io/badge/Indian_Languages-15-6366F1?style=for-the-badge)](src/agent/language.ts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate?style=for-the-badge)](package.json)
 
 **An AI-assisted household operations & dispatch agent for Indian homes.**  
-Turns messy multilingual requests into safe, conflict-free schedules — with safety & fraud guardrails, language-first worker priority, area-based fixed pricing, 2-OTP payments, and a 34-case golden eval suite.
+Turns messy multilingual requests into safe, conflict-free schedules — with safety & fraud guardrails, language-first worker priority, area-based fixed pricing, 2-OTP payments, and a 36-case golden eval suite.
 
 [Architecture](#-architecture) · [Features](#-features) · [Pricing](#-fixed-task--area-pricing) · [Evals](#-evaluation-benchmark) · [Security](#-security--production-scale) · [Quick Start](#-quick-start)
 
@@ -60,6 +60,7 @@ Fixed hourly rates per task (`src/agent/pricing.ts`), automatically scaled by lo
 
 | Task | Metro (`1.0×`) | Tier-2 City (`0.8×`) | Town (`0.65×`) | Village (`0.5×`) |
 |---|---:|---:|---:|---:|
+| **Pest Control (Bedbugs / Roaches)** | ₹800/hr | ₹640/hr | ₹520/hr | ₹400/hr |
 | **Safety / Emergency** | ₹600/hr | ₹480/hr | ₹390/hr | ₹300/hr |
 | **Electrical** | ₹400/hr | ₹320/hr | ₹260/hr | ₹200/hr |
 | **Appliance (AC / RO / Fridge)** | ₹400/hr | ₹320/hr | ₹260/hr | ₹200/hr |
@@ -73,13 +74,13 @@ Fixed hourly rates per task (`src/agent/pricing.ts`), automatically scaled by lo
 ## Evaluation Benchmark
 
 <p align="center">
-  <img src="docs/evals-chart.svg" alt="34-Case Golden Eval Suite Comparison" width="100%" />
+  <img src="docs/evals-chart.svg" alt="36-Case Golden Eval Suite Comparison" width="100%" />
 </p>
 
 Run `npm run eval` to reproduce (`v1-naive` vs `v2-guardrailed`):
-- **Weighted Score:** `43.0 → 99.7 / 100` (`+56.7 pts`)
-- **Pass Rate:** `4/34 → 34/34` (`100%`) · **Safety Recall:** `1/14 → 14/14` (`100%`)
-- **Urgency Accuracy:** `61.8% → 97.1%` · **Constraint Satisfaction:** `73.5% → 100%`
+- **Weighted Score:** `42.1 → 99.7 / 100` (`+57.6 pts`)
+- **Pass Rate:** `4/36 → 36/36` (`100%`) · **Safety Recall:** `1/14 → 14/14` (`100%`)
+- **Urgency Accuracy:** `63.9% → 97.2%` · **Constraint Satisfaction:** `69.4% → 100%`
 
 > *Caveat:* This 34-case golden suite verifies regression safety, fraud blocking, and routing invariants — connect a live LLM for broader unseen slang and voice-note transcripts.
 
@@ -105,13 +106,13 @@ Requires **Node.js ≥ 22.18** *(native TypeScript — zero `npm install` needed
 git clone https://github.com/siddusid73/homesops-ai.git
 cd homesops-ai
 npm start        # Web app at http://127.0.0.1:3000
-npm run eval     # 34-case golden evaluation suite
-npm test         # 15 unit, security & pricing tests
+npm run eval     # 36-case golden evaluation suite
+npm test         # 16 unit, security & pricing tests
 ```
 
 ### Demo Credentials
 - **Customer Sign In:** `demo@homeops.local` / `homeops-demo` *(or **Create Account**)*
-- **Worker Portal:** `WRK-1001` – `WRK-1020` / `homeops-demo` *(or **Apply as Worker** → approve in **Workers & Busy Hours** to issue a new `WRK-` ID & password)*
+- **Worker Portal:** `WRK-1001` – `WRK-1023` / `homeops-demo` *(or **Apply as Worker** → approve in **Workers & Busy Hours** to issue a new `WRK-` ID & password)*
 - **Optional Live AI:** Click **Built-in Local Mode** in the top bar to connect **Gemini** or an **OpenAI-compatible / Ollama** endpoint *(keys stay in browser memory only)*.
 
 ---
@@ -121,7 +122,7 @@ npm test         # 15 unit, security & pricing tests
 ```text
 homesops-ai/
 ├── docs/           # Banner, architecture, pipeline & eval SVG visuals
-├── data/           # 20 multilingual workers seed & 34-case eval dataset
+├── data/           # 23 multilingual workers seed & 34-case eval dataset
 ├── src/
 │   ├── agent/      # language, triage, safety, fraud, pricing, scheduler, replanner, llm, pipeline
 │   ├── eval/       # Golden eval harness & CLI runner

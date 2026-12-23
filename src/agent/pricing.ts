@@ -38,6 +38,7 @@ export const TIER_CONFIG: Record<LocationTier, PricingTierInfo> = {
 
 // Fixed standard base hourly rate (₹/hr) per task category at Metro (1.0x) baseline
 export const BASE_HOURLY_RATES_INR: Record<TaskCategory, number> = {
+  pest_control: 799,
   safety: 599,
   electrical: 399,
   appliance: 399,
@@ -125,7 +126,7 @@ export function calculateTaskPrice(
 
 export function getRateCardForLocation(loc?: Partial<HomeLocation> & { tierOverride?: LocationTier }) {
   const tierInfo = resolveLocationTier(loc);
-  const categories: TaskCategory[] = ['plumbing', 'electrical', 'appliance', 'cooking', 'cleaning', 'errand', 'safety'];
+  const categories: TaskCategory[] = ['pest_control', 'plumbing', 'electrical', 'appliance', 'cooking', 'cleaning', 'errand', 'safety'];
   return {
     tier: tierInfo.tier,
     tierLabel: tierInfo.label,
