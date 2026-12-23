@@ -153,7 +153,6 @@ function applyLanguageUI(langCode, persist = false) {
 
   if (persist) {
     localStorage.setItem('homeops_lang', activeLang);
-    $('lang-onboarding').classList.add('hidden');
     api('/api/settings', {
       method: 'PATCH',
       body: JSON.stringify({ preferredLanguage: activeLang }),
@@ -166,17 +165,6 @@ function applyLanguageUI(langCode, persist = false) {
 }
 
 function buildLanguagePickers() {
-  const guessed = guessBrowserLanguage();
-  const featured = Array.from(new Set(['en', 'hi', guessed === 'en' || guessed === 'hi' ? 'kn' : guessed]));
-  $('lang-quick-pills').innerHTML =
-    featured
-      .map((code) => {
-        const m = LANG_MAP[code];
-        return `<button type="button" class="chip ${code === guessed ? 'active' : ''}" data-pick-lang="${m.code}">${esc(m.nativeName)}</button>`;
-      })
-      .join('') +
-    `<button type="button" class="btn btn-ghost btn-sm" id="btn-more-langs" data-i18n="moreLangs">All 15 languages</button>`;
-
   $('lang-modal-grid').innerHTML = LANGUAGES.map(
     (l) => `
       <button type="button" class="lang-card ${l.code === activeLang ? 'active' : ''}" data-lang="${l.code}">
@@ -184,10 +172,6 @@ function buildLanguagePickers() {
         <span class="lang-en">${esc(l.name)}</span>
       </button>`,
   ).join('');
-
-  if (!localStorage.getItem('homeops_lang')) {
-    $('lang-onboarding').classList.remove('hidden');
-  }
 }
 
 function updateEnginePill() {
