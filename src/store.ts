@@ -42,8 +42,10 @@ function ensureSecurityCollections(state: AppState): AppState {
       const fakeUpi = `${handle}@okhdfcbank`;
       return {
         proId: pro.id,
+        workerCode: `WRK-${1001 + idx}`,
         email: `${handle}@workers.homeops.local`,
         passwordHash: demoPassHash,
+        verificationStatus: 'approved',
         accountHolder: pro.name,
         ifscMasked: `${fakeIfsc.slice(0, 4)}••••${fakeIfsc.slice(-2)}`,
         accountMasked: maskAccountNumber(fakeAcct),
@@ -118,12 +120,29 @@ export function sanitizePublicState(state: AppState) {
     notifications: (state.notifications ?? []).filter((n) => n.audience === 'customer').slice(0, 25),
     workerAccountSummaries: (state.workerAccounts ?? []).map((w) => ({
       proId: w.proId,
+      workerCode: w.workerCode,
+      verificationStatus: w.verificationStatus ?? 'approved',
       email: w.email,
       accountHolder: w.accountHolder,
       accountMasked: w.accountMasked,
       upiMasked: w.upiMasked,
       ifscMasked: w.ifscMasked,
     })),
+    pendingWorkers: (state.workerAccounts ?? [])
+      .filter((w) => w.verificationStatus === 'pending')
+      .map((w) => {
+        const p = state.professionals.find((x) => x.id === w.proId);
+        return {
+          proId: w.proId,
+          name: w.accountHolder,
+          email: w.email,
+          role: p?.role ?? 'Specialist',
+          skills: p?.skills ?? [],
+          languages: p?.languages ?? [],
+          hourlyRateInr: p?.hourlyRateInr ?? 299,
+          appliedAt: w.updatedAt,
+        };
+      }),
     registeredCustomerCount: (state.customerAccounts ?? []).length,
   };
 }

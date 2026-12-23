@@ -248,13 +248,7 @@ function renderNotificationsBadge() {
 }
 
 function syncWorkerLoginSelect() {
-  const sel = $('wl-pro-id');
-  if (!sel || !appState) return;
-  const prev = sel.value;
-  sel.innerHTML = appState.professionals
-    .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.role.split('&')[0].trim())}</option>`)
-    .join('');
-  if (prev) sel.value = prev;
+  // Login uses official issued Worker ID input (e.g. WRK-1001)
 }
 
 function renderWorkerPortal(portal) {
@@ -268,19 +262,19 @@ function renderWorkerPortal(portal) {
   $('worker-dashboard').classList.remove('hidden');
   $('wd-avatar').textContent = initials(portal.pro.name);
   $('wd-name').textContent = portal.pro.name;
-  $('wd-role').textContent = `${portal.pro.role} · ${portal.account.email}`;
+  $('wd-role').textContent = `${portal.account.workerCode} · ${portal.pro.role}`;
 
   $('wd-kpis').innerHTML = `
     <div class="kpi-card"><div class="kpi-label">Net Earned</div><div class="kpi-value" style="color:var(--emerald);">₹${portal.earnings.totalEarnedInr}</div><div class="kpi-delta">After ${portal.earnings.platformFeePct}% platform fee</div></div>
     <div class="kpi-card"><div class="kpi-label">Pending Payout</div><div class="kpi-value">₹${portal.earnings.pendingInr}</div><div class="kpi-delta">${portal.earnings.activeJobsCount} active job(s)</div></div>
     <div class="kpi-card"><div class="kpi-label">Paid Visits</div><div class="kpi-value">${portal.earnings.completedCount}</div><div class="kpi-delta">★ ${portal.pro.rating} rating</div></div>
-    <div class="kpi-card"><div class="kpi-label">Security</div><div class="kpi-value" style="font-size:15px;">AES-256</div><div class="kpi-delta">scrypt + HttpOnly cookie</div></div>
+    <div class="kpi-card"><div class="kpi-label">Status</div><div class="kpi-value" style="font-size:15px;color:var(--emerald);">Verified</div><div class="kpi-delta">${esc(portal.account.workerCode)}</div></div>
   `;
 
   $('wd-bank-summary').innerHTML = `
     <div><strong>Account Holder:</strong> ${esc(portal.account.accountHolder)}</div>
     <div><strong>Account No.:</strong> <code>${esc(portal.account.accountMasked)}</code> · <strong>IFSC:</strong> <code>${esc(portal.account.ifscMasked)}</code></div>
-    <div><strong>UPI ID:</strong> <code>${esc(portal.account.upiMasked)}</code> <span class="badge badge-ok" style="margin-left:4px;">${esc(portal.account.encryptionAlgorithm)}</span></div>
+    <div><strong>UPI ID:</strong> <code>${esc(portal.account.upiMasked)}</code> <span class="badge badge-ok" style="margin-left:4px;">Private</span></div>
   `;
   $('wp-holder').value = portal.account.accountHolder;
 
@@ -630,6 +624,25 @@ function renderRosterTab() {
         )
         .join('')
     : `<div class="muted">No busy / quiet hours set.</div>`;
+
+  // Pending Worker Applications (Ops Approval -> issues official Worker ID & Password!)
+  const pending = appState.pendingWorkers || [];
+  const pWrap = $('pending-workers-wrap');
+  if (pWrap) {
+    pWrap.classList.toggle('hidden', pending.length === 0);
+    $('pending-workers-list').innerHTML = pending
+      .map(
+        (w) => `
+        <div class="roster-item">
+          <div>
+            <div style="font-weight:650;">${esc(w.name)} <span class="badge badge-warn">Pending Approval</span></div>
+            <div class="muted" style="font-size:12px;">${esc(w.role)} · ${esc(w.email)} · ${esc(w.skills.join(', '))} · ${esc(w.languages.join(', '))}</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-approve-worker="${esc(w.proId)}">Approve &amp; Issue ID</button>
+        </div>`,
+      )
+      .join('');
+  }
 }
 
 function renderEvalTable() {
@@ -910,6 +923,13 @@ document.body.addEventListener('click', async (e) => {
       method: 'PATCH', body: JSON.stringify({ available: target.dataset.nextAvail === 'true' }),
     });
     appState = data.state; renderAll();
+  } else if (target.dataset.approveWorker) {
+    try {
+      const data = await api(`/api/worker/${encodeURIComponent(target.dataset.approveWorker)}/approve`, { method: 'POST' });
+      appState = data.state;
+      renderAll();
+      alert(`Approved ${data.approved.name}!\n\nOfficial Worker ID: ${data.approved.workerCode}\nTemporary Password: ${data.approved.issuedPassword}\n\nShare these credentials with the worker so they can sign in on the Worker Portal and start accepting jobs.`);
+    } catch (err) { alert(err.message); }
   } else if (target.dataset.deleteBlk) {
     const data = await api(`/api/blackouts/${encodeURIComponent(target.dataset.deleteBlk)}`, { method: 'DELETE' });
     appState = data.state; renderAll();
@@ -1009,6 +1029,7 @@ $('w-tab-login').addEventListener('click', () => {
   $('worker-login-form').classList.remove('hidden');
   $('worker-signup-form').classList.add('hidden');
   $('wl-error').classList.add('hidden');
+  $('wl-success').classList.add('hidden');
 });
 $('w-tab-signup').addEventListener('click', () => {
   $('w-tab-signup').classList.add('active');
@@ -1016,11 +1037,13 @@ $('w-tab-signup').addEventListener('click', () => {
   $('worker-signup-form').classList.remove('hidden');
   $('worker-login-form').classList.add('hidden');
   $('wl-error').classList.add('hidden');
+  $('wl-success').classList.add('hidden');
 });
 
 $('worker-signup-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('wl-error').classList.add('hidden');
+  $('wl-success').classList.add('hidden');
   try {
     const langs = $('ws-langs').value.split(',').map((s) => s.trim()).filter(Boolean);
     const data = await api('/api/worker/signup', {
@@ -1028,7 +1051,7 @@ $('worker-signup-form').addEventListener('submit', async (e) => {
       body: JSON.stringify({
         name: $('ws-name').value.trim(),
         email: $('ws-email').value.trim(),
-        password: $('ws-pass').value,
+        phone: $('ws-phone').value.trim(),
         role: $('ws-role').value.trim(),
         skills: [$('ws-skill').value],
         languages: langs.length ? langs : ['English'],
@@ -1039,7 +1062,8 @@ $('worker-signup-form').addEventListener('submit', async (e) => {
     });
     appState = data.state;
     renderAll();
-    renderWorkerPortal(data.portal);
+    $('wl-success').textContent = `${data.message} (Check "Workers & Busy Hours → Pending Worker Applications" to approve and issue their Worker ID & password!)`;
+    $('wl-success').classList.remove('hidden');
     e.target.reset();
   } catch (err) {
     $('wl-error').textContent = err.message;
@@ -1142,10 +1166,11 @@ $('btn-customer-logout').addEventListener('click', async () => {
 $('worker-login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('wl-error').classList.add('hidden');
+  $('wl-success').classList.add('hidden');
   try {
     const data = await api('/api/worker/login', {
       method: 'POST',
-      body: JSON.stringify({ proId: $('wl-pro-id').value, password: $('wl-password').value }),
+      body: JSON.stringify({ workerCode: $('wl-worker-code').value.trim(), password: $('wl-password').value }),
     });
     renderWorkerPortal(data.portal);
   } catch (err) {
@@ -1176,7 +1201,7 @@ $('wd-payout-form').addEventListener('submit', async (e) => {
     $('wp-ifsc').value = '';
     $('wp-upi').value = '';
     renderWorkerPortal(data.portal);
-    $('wd-payout-msg').textContent = 'Encrypted with AES-256-GCM and saved securely!';
+    $('wd-payout-msg').textContent = 'Payout details saved securely!';
     $('wd-payout-msg').classList.remove('hidden');
   } catch (err) {
     alert(err.message);

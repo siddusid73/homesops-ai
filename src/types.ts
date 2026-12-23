@@ -67,6 +67,7 @@ export interface Professional {
   available: boolean;
   phoneMask: string;
   hourlyRateInr: number;
+  verified?: boolean;
 }
 
 export interface BlackoutWindow {
@@ -115,8 +116,10 @@ export interface CustomerAccount {
 
 export interface WorkerAccount {
   proId: string;
+  workerCode: string; // e.g. WRK-1001 (issued ONLY after approval!)
   email: string;
   passwordHash: string; // scrypt salt:hash (never exposed to API responses!)
+  verificationStatus: 'pending' | 'approved';
   accountHolder: string;
   ifscMasked: string;
   accountMasked: string;

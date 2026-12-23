@@ -182,14 +182,14 @@ function buildWorkerPortalPayload(state: AppState, proId: string) {
   return {
     pro,
     account: {
+      workerCode: acct.workerCode,
+      verificationStatus: acct.verificationStatus ?? 'approved',
       email: acct.email,
       accountHolder: acct.accountHolder,
       accountMasked: acct.accountMasked,
       ifscMasked: acct.ifscMasked,
       upiMasked: acct.upiMasked,
       upiDeepLinkBase: upiId ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(pro.name)}&cu=INR` : '',
-      encryptionAlgorithm: 'AES-256-GCM',
-      passwordAlgorithm: 'scrypt (salted)',
       updatedAt: acct.updatedAt,
     },
     earnings: {
@@ -344,12 +344,12 @@ const server = createServer(async (req, res) => {
       return sendJSON(res, 200, { customer: profile });
     }
 
-    // Worker Sign-Up (creates specialist profile + scrypt password + AES-256-GCM encrypted payout record)
+    // Worker Application / Sign-Up (starts PENDING APPROVAL — not eligible for jobs until ops issues Worker ID & password!)
     if (method === 'POST' && pathname === '/api/worker/signup') {
       const body = await readJSONBody<{
         name?: string;
         email?: string;
-        password?: string;
+        phone?: string;
         role?: string;
         skills?: TaskCategory[];
         preferredLanguage?: LanguageCode;
@@ -360,27 +360,27 @@ const server = createServer(async (req, res) => {
 
       const name = (body.name ?? '').trim();
       const email = (body.email ?? '').trim().toLowerCase();
-      const password = body.password ?? '';
       const skills = Array.isArray(body.skills) && body.skills.length > 0 ? body.skills : (['cleaning'] as TaskCategory[]);
-      if (!name || name.length < 2) return sendJSON(res, 400, { error: 'Please enter worker full name.' });
-      if (!email.includes('@')) return sendJSON(res, 400, { error: 'Please enter a valid worker email.' });
-      if (password.length < 6) return sendJSON(res, 400, { error: 'Password must be at least 6 characters.' });
+      if (!name || name.length < 2) return sendJSON(res, 400, { error: 'Please enter your full name.' });
+      if (!email.includes('@')) return sendJSON(res, 400, { error: 'Please enter a valid email address.' });
 
       const state = loadState();
       state.workerAccounts = state.workerAccounts ?? [];
       if (state.workerAccounts.some((w) => w.email === email)) {
-        return sendJSON(res, 409, { error: 'A worker account with this email already exists.' });
+        return sendJSON(res, 409, { error: 'An application with this email already exists.' });
       }
 
       const proId = `pro-${randomUUID().slice(0, 6)}`;
       const prefLang = body.preferredLanguage ?? 'en';
       const upiId = (body.upiId ?? '').trim() || `${name.toLowerCase().replace(/[^a-z]/g, '').slice(0, 10) || 'worker'}@upi`;
       const langs = Array.isArray(body.languages) && body.languages.length > 0 ? body.languages : ['English'];
+      const digits = (body.phone ?? '').replace(/\D/g, '');
 
+      // Locked until approved: available=false & verified=false!
       state.professionals.push({
         id: proId,
         name: name.slice(0, 60),
-        role: (body.role ?? 'Verified Home Service Specialist').trim().slice(0, 70),
+        role: (body.role ?? 'Service Specialist Applicant').trim().slice(0, 70),
         skills,
         rating: 5.0,
         completedJobs: 0,
@@ -389,15 +389,20 @@ const server = createServer(async (req, res) => {
         distanceKm: 1.5,
         languages: langs,
         preferredLanguage: prefLang,
-        available: true,
-        phoneMask: '+91 ••••• NEW',
+        available: false,
+        verified: false,
+        phoneMask: digits.length >= 4 ? `+91 ••••• ${digits.slice(-4)}` : '+91 ••••• NEW',
         hourlyRateInr: Math.max(150, Math.min(1500, Number(body.hourlyRateInr ?? 299))),
       });
 
+      // Temporary locked password hash — replaced with official issued password upon ops approval
+      const lockedPass = generateSessionToken();
       state.workerAccounts.push({
         proId,
+        workerCode: 'PENDING',
         email,
-        passwordHash: hashPassword(password),
+        passwordHash: hashPassword(lockedPass),
+        verificationStatus: 'pending',
         accountHolder: name.slice(0, 60),
         ifscMasked: 'Pending',
         accountMasked: '••••',
@@ -407,23 +412,53 @@ const server = createServer(async (req, res) => {
       });
       saveState(state);
 
-      const token = generateSessionToken();
-      workerSessions.set(token, { proId, expiresAt: Date.now() + SESSION_TTL_MS });
-      return sendJSON(
-        res,
-        201,
-        { portal: buildWorkerPortalPayload(state, proId), state: sanitizePublicState(state) },
-        { 'Set-Cookie': `homeops_worker_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=7200` },
-      );
+      return sendJSON(res, 201, {
+        status: 'pending_approval',
+        message: 'Application submitted! Once our team verifies you, we will issue your official Worker ID and password so you can sign in and start accepting jobs.',
+        state: sanitizePublicState(state),
+      });
     }
 
-    // Worker Auth (salted scrypt + HttpOnly SameSite=Strict session cookie)
-    if (method === 'POST' && pathname === '/api/worker/login') {
-      const body = await readJSONBody<{ proId?: string; password?: string }>(req);
+    // Ops Approval: verify applicant, issue official Worker ID + Password, and enable dispatch eligibility
+    if (method === 'POST' && pathname.match(/^\/api\/worker\/[^/]+\/approve$/)) {
+      const proId = decodeURIComponent(pathname.split('/')[3]!);
       const state = loadState();
-      const acct = state.workerAccounts?.find((a) => a.proId === body.proId);
-      if (!acct || !body.password || !verifyPassword(body.password, acct.passwordHash)) {
-        return sendJSON(res, 401, { error: 'Invalid worker credentials.' });
+      const acct = state.workerAccounts?.find((w) => w.proId === proId);
+      const pro = state.professionals.find((p) => p.id === proId);
+      if (!acct || !pro) return sendJSON(res, 404, { error: 'Worker application not found.' });
+
+      const nextNum = 1001 + (state.workerAccounts?.filter((w) => w.verificationStatus === 'approved').length ?? 20);
+      const workerCode = `WRK-${nextNum}`;
+      const issuedPassword = `HM-${generateSecureOtp()}`;
+
+      acct.workerCode = workerCode;
+      acct.verificationStatus = 'approved';
+      acct.passwordHash = hashPassword(issuedPassword);
+      acct.updatedAt = new Date().toISOString();
+      pro.available = true;
+      pro.verified = true;
+      saveState(state);
+
+      return sendJSON(res, 200, {
+        approved: { proId, name: pro.name, workerCode, issuedPassword },
+        state: sanitizePublicState(state),
+      });
+    }
+
+    // Worker Auth (accepts official Worker ID e.g. WRK-1001 or proId; blocks pending applicants!)
+    if (method === 'POST' && pathname === '/api/worker/login') {
+      const body = await readJSONBody<{ workerCode?: string; proId?: string; password?: string }>(req);
+      const state = loadState();
+      const lookupCode = (body.workerCode ?? '').trim().toUpperCase();
+      const acct = state.workerAccounts?.find(
+        (a) => (lookupCode && a.workerCode.toUpperCase() === lookupCode) || (body.proId && a.proId === body.proId),
+      );
+      if (!acct) return sendJSON(res, 401, { error: 'Worker ID not found. Please apply first and wait for approval.' });
+      if (acct.verificationStatus === 'pending') {
+        return sendJSON(res, 403, { error: 'Your account is still pending verification. Only approved workers with an issued Worker ID & password can sign in.' });
+      }
+      if (!body.password || !verifyPassword(body.password, acct.passwordHash)) {
+        return sendJSON(res, 401, { error: 'Invalid Worker ID or password.' });
       }
       const token = generateSessionToken();
       workerSessions.set(token, { proId: acct.proId, expiresAt: Date.now() + SESSION_TTL_MS });

@@ -276,7 +276,17 @@
 
             <input type="text" id="roster-search" placeholder="Search by name, role, or language (e.g. Telugu, plumbing, AC)..." style="margin-bottom:12px;" />
 
-            <div id="roster-list" class="stack-sm" style="max-height:540px;overflow-y:auto;padding-right:4px;"></div>
+            <div id="roster-list" class="stack-sm" style="max-height:460px;overflow-y:auto;padding-right:4px;"></div>
+
+            <div id="pending-workers-wrap" class="hidden" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+              <div class="card-header" style="margin-bottom:8px;">
+                <div>
+                  <h3>Pending Worker Applications</h3>
+                  <p class="muted">Approve applicants to issue their official Worker ID &amp; password and make them eligible for jobs.</p>
+                </div>
+              </div>
+              <div id="pending-workers-list" class="stack-sm"></div>
+            </div>
           </div>
 
           <div class="card">
@@ -306,16 +316,16 @@
         <div class="card" id="worker-login-card">
           <div class="card-header">
             <div>
-              <h2>Worker Account Sign-In / Sign-Up</h2>
-              <p class="muted">Separate authenticated account for service workers — manage payouts, verify Arrival/Completion OTPs, generate Receive-Payment QR, and track earnings history. Protected with salted <strong>scrypt</strong> hashing &amp; <strong>HttpOnly</strong> session cookies.</p>
+              <h2>Worker Portal</h2>
+              <p class="muted">New workers must apply first. Once approved by our team, you receive an official Worker ID &amp; password to sign in and start accepting jobs.</p>
             </div>
             <div class="segmented" aria-label="Worker auth mode">
-              <button type="button" class="seg-btn active" id="w-tab-login">Sign In</button>
-              <button type="button" class="seg-btn" id="w-tab-signup">New Worker</button>
+              <button type="button" class="seg-btn active" id="w-tab-login">Worker Sign In</button>
+              <button type="button" class="seg-btn" id="w-tab-signup">Apply as Worker</button>
             </div>
           </div>
-          <form id="worker-login-form" class="manual-book-grid" style="grid-template-columns:1.5fr 1fr auto;">
-            <label class="field"><span>Worker Account</span><select id="wl-pro-id" required></select></label>
+          <form id="worker-login-form" class="manual-book-grid" style="grid-template-columns:1.2fr 1fr auto;">
+            <label class="field"><span>Worker ID <small class="muted">(demo: <code>WRK-1001</code> to <code>WRK-1020</code>)</small></span><input type="text" id="wl-worker-code" value="WRK-1001" placeholder="e.g. WRK-1001" required /></label>
             <label class="field"><span>Password <small class="muted">(demo: <code>homeops-demo</code>)</small></span><input type="password" id="wl-password" value="homeops-demo" required /></label>
             <button type="submit" class="btn btn-primary" style="height:38px;">Sign In</button>
           </form>
@@ -325,7 +335,7 @@
               <label class="field"><span>Email</span><input type="email" id="ws-email" placeholder="ravi@example.com" required /></label>
             </div>
             <div class="form-row-2">
-              <label class="field"><span>Password (6+ chars)</span><input type="password" id="ws-pass" placeholder="Create strong password" minlength="6" required /></label>
+              <label class="field"><span>Phone Number</span><input type="tel" id="ws-phone" placeholder="9876543210" required /></label>
               <label class="field"><span>Primary Role</span><input type="text" id="ws-role" placeholder="e.g. Certified Plumber & AC Tech" required /></label>
             </div>
             <div class="form-row-2">
@@ -344,10 +354,11 @@
             </div>
             <div class="form-row-2">
               <label class="field"><span>Hourly Rate (₹)</span><input type="number" id="ws-rate" value="299" min="150" max="1500" /></label>
-              <label class="field"><span>UPI ID (AES-256-GCM encrypted)</span><input type="text" id="ws-upi" placeholder="ravi@okaxis" /></label>
+              <label class="field"><span>UPI ID (for receiving payments)</span><input type="text" id="ws-upi" placeholder="ravi@okaxis" /></label>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm" style="width:fit-content;">Create Worker Account</button>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:fit-content;">Submit Application for Approval</button>
           </form>
+          <div id="wl-success" class="alert alert-ok hidden"></div>
           <div id="wl-error" class="alert alert-danger hidden"></div>
         </div>
 
@@ -378,8 +389,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>Encrypted Bank &amp; UPI Payout Details</h3>
-                  <p class="muted">Stored with <strong>AES-256-GCM</strong> encryption at rest. Only masked identifiers are ever returned over the API.</p>
+                  <h3>Bank &amp; UPI Payout Details</h3>
+                  <p class="muted">Your account and UPI information is kept private and encrypted. Only masked details are shown on screen.</p>
                 </div>
               </div>
               <div id="wd-bank-summary" class="card-inset" style="margin-bottom:12px;font-size:12.5px;"></div>
@@ -484,7 +495,7 @@
       <div class="card-header">
         <div>
           <h3 id="acct-modal-title">Customer Account</h3>
-          <p class="muted">Salted <strong>scrypt</strong> password hashing + <strong>HttpOnly</strong> session cookie.</p>
+          <p class="muted">Sign in to keep track of your bookings, OTPs, and payment receipts.</p>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-close-account">✕</button>
       </div>
@@ -504,7 +515,7 @@
         <form id="customer-signup-form" class="stack-sm hidden">
           <label class="field"><span>Full Name</span><input type="text" id="cs-name" placeholder="Your name" required /></label>
           <label class="field"><span>Email</span><input type="email" id="cs-email" placeholder="you@example.com" required /></label>
-          <label class="field"><span>Phone (optional — stored masked)</span><input type="tel" id="cs-phone" placeholder="9876543210" /></label>
+          <label class="field"><span>Phone Number (optional)</span><input type="tel" id="cs-phone" placeholder="9876543210" /></label>
           <label class="field"><span>Password (6+ chars)</span><input type="password" id="cs-pass" placeholder="Create strong password" minlength="6" required /></label>
           <button type="submit" class="btn btn-primary btn-sm">Create Account</button>
         </form>
