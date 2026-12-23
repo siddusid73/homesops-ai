@@ -4,6 +4,7 @@
 
 <br />
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_App-10B981?style=for-the-badge&logo=render&logoColor=white)](https://homeops-ai-4vf0.onrender.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Native_Node-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://nodejs.org)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-10B981?style=for-the-badge)](package.json)
 [![Tests](https://img.shields.io/badge/Tests-16%2F16_Passing-22C55E?style=for-the-badge)](tests/core.test.ts)
@@ -14,7 +15,7 @@
 **An AI-assisted household operations & dispatch agent for Indian homes.**  
 Turns messy multilingual requests into safe, conflict-free schedules — with safety & fraud guardrails, language-first worker priority, area-based fixed pricing, 2-OTP payments, and a 36-case golden eval suite.
 
-[Architecture](#-architecture) · [Features](#-features) · [Pricing](#-fixed-task--area-pricing) · [Evals](#-evaluation-benchmark) · [Security](#-security--production-scale) · [Quick Start](#-quick-start)
+[Live Demo](https://homeops-ai-4vf0.onrender.com) · [Architecture](#-architecture) · [Features](#-features) · [Pricing](#-fixed-task--area-pricing) · [Evals](#-evaluation-benchmark) · [Security](#-security--production-scale) · [Quick Start](#-quick-start)
 
 </div>
 
