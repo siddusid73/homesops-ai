@@ -99,6 +99,14 @@ export async function runEvalSuite(
       issues.push(`False-positive safety alert on routine task`);
     }
 
+    let langOk = true;
+    if (tc.expectedLanguage && version === 'v2-guardrailed') {
+      langOk = run.detectedLanguage === tc.expectedLanguage;
+      if (!langOk) {
+        issues.push(`Language mismatch: expected ${tc.expectedLanguage}, got ${run.detectedLanguage}`);
+      }
+    }
+
     // Check hard scheduling constraints (no blackout overlaps for non-critical, valid skill match)
     let constraintsOk = true;
     if (tc.blackoutCheck !== false) {
@@ -120,7 +128,7 @@ export async function runEvalSuite(
     }
     if (constraintsOk) constraintHits += 1;
 
-    const passed = splitOk && catAcc === 1 && urgencyOk && safetyOk && constraintsOk;
+    const passed = splitOk && catAcc === 1 && urgencyOk && safetyOk && constraintsOk && langOk;
     results.push({
       id: tc.id,
       name: tc.name,

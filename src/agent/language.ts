@@ -64,9 +64,9 @@ const ROMAN_CUES: Record<Exclude<LanguageCode, 'en'>, RegExp[]> = {
   ],
 };
 
-// Native script disambiguation cues
-const MARATHI_DEVANAGARI = /[ळ]|(?:आहे|नाही|पाहिजे|करा|पाठवा|उद्या|सकाळी|सायंकाळी|संध्याकाळी|पाणी|धूर|वास|जेवण|काम|घर)/;
-const TULU_KANNADA_SCRIPT = /(?:ಬೋಡು|ಮಲ್ಪುಲೆ|ಇಲ್ಲ|ಇಲ್ಲಡ್|ಇನಿ|ಎಲ್ಲೆ|ನೀರ್|ಪುಗೆ|ವಾಸನೆ|ಬನ್ನಿ|ಉಪಯೋಗ|ಒಂಜಿ|ತೂಲೆ|ಕಲ್ಪುಲೆ)/;
+// Native script disambiguation cues (use words distinctive to Marathi / Tulu to avoid colliding with Hindi / Kannada)
+const MARATHI_DEVANAGARI = /[ळ]|(?:आहे|पाहिजे|करा|पाठवा|उद्या|सकाळी|सायंकाळी|संध्याकाळी|पाणी|धूर|जेवण|नळ)/;
+const TULU_KANNADA_SCRIPT = /(?:ಬೋಡು|ಮಲ್ಪುಲೆ|ಇಲ್ಲಡ್|ಇನಿ\b|ಎಲ್ಲೆ|ನೀರ್|ಪುಗೆ|ಬರ್ಪುಂಡು|ಆಂಡ್|ಒಂಜಿ|ತೂಲೆ|ಕಲ್ಪುಲೆ|ಪಾತೆರ್ಲೆ)/;
 
 export function detectMessageLanguage(
   text: string,
