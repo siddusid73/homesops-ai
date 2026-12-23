@@ -128,11 +128,11 @@ describe('HomeOps AI core pipeline', () => {
     assert.ok((tier1.assignments[0]?.estimatedCostInr ?? 0) > 0);
     assert.ok(tier1.assignments[0]?.proMessage?.includes('maps'));
 
-    // Tier 2: Disable Telugu cooks -> should fall back to another skilled cook cleanly
+    // Tier 2: Disable all Telugu-speaking cooks -> should fall back to another skilled cook cleanly
     const noTeluguCook = {
       ...base,
       professionals: base.professionals.map((p) =>
-        p.preferredLanguage === 'te' ? { ...p, available: false } : p,
+        p.preferredLanguage === 'te' || p.languages.includes('Telugu') ? { ...p, available: false } : p,
       ),
     };
     const tier2 = await runHomeOpsPipeline(

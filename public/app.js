@@ -27,6 +27,8 @@ let activeLang = guessBrowserLanguage();
 let lastRun = null;
 let lastEval = null;
 let evalFilter = 'all';
+let rosterSkillFilter = 'all';
+let rosterQuery = '';
 let recognition = null;
 let isListening = false;
 let pendingCoords = { lat: null, lng: null, source: 'manual' };
@@ -166,6 +168,22 @@ function updateEnginePill() {
   }
 }
 
+function syncManualBookingWorkers() {
+  if (!appState) return;
+  const cat = $('mb-cat').value;
+  const proSelect = $('mb-pro');
+  const currentVal = proSelect.value;
+  const qualified = appState.professionals.filter((p) => p.available && p.skills.includes(cat));
+  proSelect.innerHTML =
+    `<option value="">Auto — Language-First (${qualified.length} matching)</option>` +
+    qualified
+      .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · ₹${p.hourlyRateInr}/hr · ${esc(p.languages.slice(0, 2).join('/'))}</option>`)
+      .join('');
+  if (qualified.some((p) => p.id === currentVal)) {
+    proSelect.value = currentVal;
+  }
+}
+
 function renderAll() {
   if (!appState) return;
   const loc = appState.location;
@@ -176,17 +194,7 @@ function renderAll() {
   $('badge-schedule').textContent = String(appState.schedule.length);
   $('badge-traces').textContent = String(appState.traces.length);
 
-  // Sync preferred worker dropdown in manual booking form
-  const proSelect = $('mb-pro');
-  const currentVal = proSelect.value;
-  proSelect.innerHTML =
-    `<option value="">Auto (Language-First)</option>` +
-    appState.professionals
-      .filter((p) => p.available)
-      .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.languages.slice(0, 2).join('/'))})</option>`)
-      .join('');
-  proSelect.value = currentVal;
-
+  syncManualBookingWorkers();
   renderScheduleTab();
   renderRosterTab();
   renderTracesTab();
@@ -425,28 +433,54 @@ function renderReplanDiff(replan) {
 }
 
 function renderRosterTab() {
-  $('roster-list').innerHTML = appState.professionals
-    .map((p) => {
-      const count = appState.schedule.filter((s) => s.proId === p.id && s.status !== 'completed').length;
-      return `
-        <div class="roster-item ${p.available ? '' : 'unavailable'}">
-          <div style="display:flex;gap:12px;align-items:flex-start;">
-            <div class="avatar">${esc(initials(p.name))}</div>
-            <div>
-              <div style="font-weight:650;">${esc(p.name)} <span class="muted">· ★ ${p.rating} (${p.completedJobs} jobs)</span></div>
-              <div class="muted" style="font-size:12px;">${esc(p.role)} · ${esc(p.shiftStart)}–${esc(p.shiftEnd)} · ${p.distanceKm} km · ₹${p.hourlyRateInr || 299}/hr · ${count} active</div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
-                ${p.skills.map((sk) => `<span class="badge badge-neutral">${esc(sk)}</span>`).join('')}
-                <span class="lang-detected-pill">${esc(p.languages.join(', '))}</span>
+  const q = rosterQuery.trim().toLowerCase();
+  const filtered = appState.professionals.filter((p) => {
+    const skillOk = rosterSkillFilter === 'all' || p.skills.includes(rosterSkillFilter);
+    const queryOk =
+      !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.role.toLowerCase().includes(q) ||
+      p.skills.some((s) => s.toLowerCase().includes(q)) ||
+      p.languages.some((l) => l.toLowerCase().includes(q));
+    return skillOk && queryOk;
+  });
+
+  // Update live specialist counts inside skill filter chips
+  document.querySelectorAll('#roster-skill-filters .chip').forEach((chip) => {
+    const sk = chip.dataset.skill;
+    const baseName = sk === 'all' ? 'All' : sk[0].toUpperCase() + sk.slice(1);
+    const count = sk === 'all'
+      ? appState.professionals.length
+      : appState.professionals.filter((p) => p.skills.includes(sk)).length;
+    chip.textContent = `${baseName} (${count})`;
+  });
+
+  $('roster-count').textContent = `Showing ${filtered.length} of ${appState.professionals.length}`;
+
+  $('roster-list').innerHTML = filtered.length
+    ? filtered
+        .map((p) => {
+          const count = appState.schedule.filter((s) => s.proId === p.id && s.status !== 'completed').length;
+          return `
+            <div class="roster-item ${p.available ? '' : 'unavailable'}">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div class="avatar">${esc(initials(p.name))}</div>
+                <div>
+                  <div style="font-weight:650;">${esc(p.name)} <span class="muted">· ★ ${p.rating} (${p.completedJobs} jobs)</span></div>
+                  <div class="muted" style="font-size:12px;">${esc(p.role)} · ${esc(p.shiftStart)}–${esc(p.shiftEnd)} · ${p.distanceKm} km · ₹${p.hourlyRateInr || 299}/hr · ${count} active</div>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+                    ${p.skills.map((sk) => `<span class="badge badge-neutral">${esc(sk)}</span>`).join('')}
+                    <span class="lang-detected-pill">${esc(p.languages.join(', '))}</span>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <button type="button" class="btn ${p.available ? 'btn-ghost' : 'btn-primary'} btn-sm" data-toggle-pro="${esc(p.id)}" data-next-avail="${!p.available}">
-            ${p.available ? 'Mark Off' : 'Set Available'}
-          </button>
-        </div>`;
-    })
-    .join('');
+              <button type="button" class="btn ${p.available ? 'btn-ghost' : 'btn-primary'} btn-sm" data-toggle-pro="${esc(p.id)}" data-next-avail="${!p.available}">
+                ${p.available ? 'Mark Off' : 'Set Available'}
+              </button>
+            </div>`;
+        })
+        .join('')
+    : `<div class="empty-state">No workers match "${esc(rosterQuery)}" for this skill filter.</div>`;
 
   $('blackouts-list').innerHTML = appState.blackouts.length
     ? appState.blackouts
@@ -654,6 +688,23 @@ $('btn-copy-digest').addEventListener('click', async () => {
   await navigator.clipboard.writeText($('resident-digest').textContent || '');
   $('btn-copy-digest').textContent = 'Copied';
   setTimeout(() => ($('btn-copy-digest').textContent = 'Copy Resident Update'), 1500);
+});
+
+// Filter Preferred Worker dropdown automatically when Service category changes!
+$('mb-cat').addEventListener('change', syncManualBookingWorkers);
+
+// Roster skill filter & search box
+$('roster-skill-filters').addEventListener('click', (e) => {
+  const chip = e.target.closest('button[data-skill]');
+  if (!chip) return;
+  document.querySelectorAll('#roster-skill-filters .chip').forEach((c) => c.classList.remove('active'));
+  chip.classList.add('active');
+  rosterSkillFilter = chip.dataset.skill;
+  renderRosterTab();
+});
+$('roster-search').addEventListener('input', (e) => {
+  rosterQuery = e.target.value;
+  renderRosterTab();
 });
 
 // Manual Specific Slot Booking

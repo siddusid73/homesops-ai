@@ -248,10 +248,25 @@
             <div class="card-header">
               <div>
                 <h2 data-i18n="rosterTitle">Service Workers Roster</h2>
-                <p class="muted" data-i18n="rosterSub">Each worker carries skills, shift timings, hourly rate (₹), and preferred language. Toggle availability to test live re-matching.</p>
+                <p class="muted" data-i18n="rosterSub">Each worker carries skills, shift timings, hourly rate (₹), and preferred language. Filter by service or search by language to see exactly who handles each issue.</p>
               </div>
+              <span class="meta-pill" id="roster-count">20 workers</span>
             </div>
-            <div id="roster-list" class="stack-sm"></div>
+
+            <div class="preset-row" id="roster-skill-filters" style="margin-bottom:10px;">
+              <button type="button" class="chip active" data-skill="all">All</button>
+              <button type="button" class="chip" data-skill="plumbing">Plumbing</button>
+              <button type="button" class="chip" data-skill="electrical">Electrical</button>
+              <button type="button" class="chip" data-skill="cleaning">Cleaning</button>
+              <button type="button" class="chip" data-skill="cooking">Cooking</button>
+              <button type="button" class="chip" data-skill="appliance">Appliance</button>
+              <button type="button" class="chip" data-skill="errand">Errand</button>
+              <button type="button" class="chip chip-danger" data-skill="safety">Safety</button>
+            </div>
+
+            <input type="text" id="roster-search" placeholder="Search by name, role, or language (e.g. Telugu, plumbing, AC)..." style="margin-bottom:12px;" />
+
+            <div id="roster-list" class="stack-sm" style="max-height:540px;overflow-y:auto;padding-right:4px;"></div>
           </div>
 
           <div class="card">
