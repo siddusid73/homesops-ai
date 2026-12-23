@@ -63,6 +63,30 @@
       <button class="tab" data-tab="traces" role="tab" type="button"><span data-i18n="tabTraces">Activity Log</span> <span class="tab-badge" id="badge-traces">0</span></button>
     </nav>
 
+    <!-- Today at a Glance KPI Strip -->
+    <div class="glance-grid" id="glance-grid">
+      <div class="glance-card">
+        <div class="glance-label">Active Visits</div>
+        <div class="glance-val" id="gl-visits">0</div>
+        <div class="glance-sub" id="gl-visits-sub">Today's queue</div>
+      </div>
+      <div class="glance-card">
+        <div class="glance-label">Verified Workers</div>
+        <div class="glance-val" id="gl-workers">20</div>
+        <div class="glance-sub" id="gl-workers-sub">15 Indian languages</div>
+      </div>
+      <div class="glance-card">
+        <div class="glance-label">Area Rate Tier</div>
+        <div class="glance-val" id="gl-tier">Metro</div>
+        <div class="glance-sub" id="gl-tier-sub">1.0× fixed pricing</div>
+      </div>
+      <div class="glance-card">
+        <div class="glance-label">Trust &amp; Safety</div>
+        <div class="glance-val glance-ok">Active</div>
+        <div class="glance-sub" id="gl-safety-sub">Fraud + Hazard shield</div>
+      </div>
+    </div>
+
     <!-- Main Content -->
     <main class="main">
       <!-- TAB 1: Dispatch Agent -->
