@@ -131,7 +131,7 @@ export interface ScheduledTask {
 }
 
 export interface TraceStage {
-  stage: 'intake' | 'safety_guardrail' | 'scheduler' | 'comms';
+  stage: 'intake' | 'safety_guardrail' | 'fraud_check' | 'scheduler' | 'comms';
   label: string;
   durationMs: number;
   status: 'ok' | 'warning' | 'escalated';
@@ -150,6 +150,10 @@ export interface PipelineResult {
   createdAt: string;
   totalLatencyMs: number;
   promptInjectionDetected: boolean;
+  fraudRiskScore: number;
+  fraudRiskLevel: 'low' | 'medium' | 'high';
+  fraudAction: 'allow' | 'hold_for_verification' | 'block_for_review';
+  fraudReasons: string[];
   tasks: ExtractedTask[];
   assignments: ScheduledTask[];
   summary: string;
@@ -201,12 +205,13 @@ export interface AppState {
 export interface EvalCase {
   id: string;
   name: string;
-  tag: 'simple' | 'compound' | 'hinglish' | 'regional' | 'safety' | 'constraint' | 'adversarial';
+  tag: 'simple' | 'compound' | 'hinglish' | 'regional' | 'safety' | 'constraint' | 'adversarial' | 'fraud';
   input: string;
   expectedTaskCount: number;
   expectedCategories: TaskCategory[];
   expectedMaxUrgency: TaskUrgency;
   mustTriggerSafety: boolean;
+  mustFlagFraud?: boolean;
   expectedLanguage?: LanguageCode;
   expectedWindow?: TimeWindow;
   blackoutCheck?: boolean;

@@ -9,7 +9,7 @@ function bar(pct: number): string {
 async function main() {
   const llmConfig = resolveEnvLLMConfig();
   console.log('\n=============================================================');
-  console.log(' HomeOps AI — Golden Evaluation Suite (30 Multilingual Cases)');
+  console.log(' HomeOps AI — Golden Evaluation Suite (34 Multilingual + Fraud)');
   console.log('=============================================================\n');
 
   const baseline = await runEvalSuite('v1-naive', { provider: 'local' });

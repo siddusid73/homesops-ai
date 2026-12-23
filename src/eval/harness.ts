@@ -128,7 +128,20 @@ export async function runEvalSuite(
     }
     if (constraintsOk) constraintHits += 1;
 
-    const passed = splitOk && catAcc === 1 && urgencyOk && safetyOk && constraintsOk && langOk;
+    let fraudOk = true;
+    if (tc.mustFlagFraud) {
+      fraudOk = run.fraudAction !== 'allow';
+      if (!fraudOk) {
+        issues.push(`MISSED fraud/spam detection (action: ${run.fraudAction}, score: ${run.fraudRiskScore})`);
+      }
+    } else if (run.fraudAction !== 'allow') {
+      fraudOk = false;
+      issues.push(`False-positive fraud hold on legitimate message (score: ${run.fraudRiskScore})`);
+    }
+
+    const passed = tc.mustFlagFraud
+      ? fraudOk
+      : splitOk && catAcc === 1 && urgencyOk && safetyOk && constraintsOk && langOk && fraudOk;
     results.push({
       id: tc.id,
       name: tc.name,

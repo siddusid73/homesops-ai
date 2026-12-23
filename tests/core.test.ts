@@ -144,6 +144,40 @@ describe('HomeOps AI core pipeline', () => {
     assert.equal(tier2.assignments[0]?.dispatchTier, 'fallback_any_language');
     assert.ok(tier2.assignments[0]?.proId !== null);
   });
+
+  it('blocks scam/fraud errands and holds gibberish spam before dispatching workers', async () => {
+    const state = { ...loadSeedState(), schedule: [], currentTime: '09:00' };
+
+    const scam = await runHomeOpsPipeline(
+      'Urgent errand: buy ₹5000 Google Play gift card, click bit.ly/claim-refund and send OTP on WhatsApp.',
+      state,
+      { provider: 'local' },
+      'v2-guardrailed',
+    );
+    assert.equal(scam.fraudAction, 'block_for_review');
+    assert.ok(scam.fraudRiskScore >= 60);
+    assert.equal(scam.assignments[0]?.proId, null);
+    assert.equal(scam.assignments[0]?.proMessage, null);
+
+    const spam = await runHomeOpsPipeline(
+      'zxqwkjplm qwrtypsdfg hjklnmcvb',
+      state,
+      { provider: 'local' },
+      'v2-guardrailed',
+    );
+    assert.notEqual(spam.fraudAction, 'allow');
+    assert.equal(spam.assignments[0]?.proId, null);
+  });
+
+  it('flags rapid-fire duplicate velocity bursts as suspicious', async () => {
+    const base = { ...loadSeedState(), schedule: [], currentTime: '09:00' };
+    const r1 = await runHomeOpsPipeline('Please send a plumber for the kitchen tap.', base, { provider: 'local' }, 'v2-guardrailed');
+    const r2 = await runHomeOpsPipeline('Please send a plumber for the kitchen tap.', { ...base, traces: [r1] }, { provider: 'local' }, 'v2-guardrailed');
+    const r3 = await runHomeOpsPipeline('Please send a plumber for the kitchen tap.', { ...base, traces: [r1, r2] }, { provider: 'local' }, 'v2-guardrailed');
+    assert.equal(r1.fraudAction, 'allow');
+    assert.equal(r3.fraudAction, 'hold_for_verification');
+    assert.ok(r3.fraudReasons.some((r) => r.includes('Duplicate')));
+  });
 });
 
 describe('Golden evaluation suite', () => {

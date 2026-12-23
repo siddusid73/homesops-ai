@@ -42,6 +42,7 @@ Even if an LLM misclassifies a casual gas leak — or gets hit with a prompt inj
 - **GPS, Search & Manual Location (`src/server.ts`, `public/index.html`)** — Customers can detect current GPS location, search neighborhoods/cities, or type flat/landmark/PIN manually; every worker dispatch includes a **Google Maps directions link**.
 - **Customer Trust & Specific Booking** — Transparent **estimated cost (₹)**, **4-digit Arrival OTP** for doorstep safety, crisp SVG icons (no emoji buttons), exact `%`-aligned timeline with **time-only blocks & hover popovers**, and a direct **Book a Specific Time Slot** form across **20 multilingual workers** (with live skill filter chips, specialist counts, search by name/language, and category-filtered manual booking dropdown).
 - **Compound Intake Triage (`src/agent/triage.ts`)** — Splits multi-task messages while preserving Oxford-comma grocery lists and same-trade visits (*"fan slow + switch loose"* stays 1 electrical visit).
+- **Fraud & Trust Shield (`src/agent/fraud.ts`)** — Scores scam/gift-card errands, OTP/UPI theft, shortened phishing links, impersonation, off-app cash requests, gibberish spam, and rapid-fire duplicate velocity bursts (`0–100` risk score). High-risk requests are blocked before any worker is dispatched; genuine first-time life-safety hazards are never silenced.
 - **Safety Guardrail & Prompt-Injection Shield (`src/agent/safety.ts`)** — Catches LPG gas leaks, burning smells, sparking sockets, electric shocks, smoke, and floods near live wires across native scripts and Romanized text.
 - **Constraint-Aware Dispatch Solver (`src/agent/scheduler.ts`)** — Enforces hard constraints (skill match, shift window, 15-min travel buffer, WFH blackout windows) and ranks eligible pros by skill (40), proximity (22), rating (23), load balance (10), and language match (5).
 - **Editable Home & City** — Customize household name and city right from the header (not hardcoded to any neighborhood).
@@ -51,19 +52,19 @@ Even if an LLM misclassifies a casual gas leak — or gets hit with a prompt inj
 
 ---
 
-## Evaluation Results (30-Case Multilingual Golden Suite)
+## Evaluation Results (34-Case Multilingual, Safety & Fraud Suite)
 
 Run `npm run eval` anytime to reproduce:
 
 | Metric | v1 Naive Baseline | v2 Guardrailed (Built-in Local Mode) | Delta |
 |---|---:|---:|---:|
-| **Weighted Score** | 39.8 / 100 | **100.0 / 100** | **+60.2 pts** |
-| **Pass Rate** | 13.3% (4/30) | **100.0% (30/30)** | **+86.7%** |
+| **Weighted Score** | 43.0 / 100 | **99.7 / 100** | **+56.7 pts** |
+| **Pass Rate** | 11.8% (4/34) | **100.0% (34/34)** | **+88.2%** |
 | **Safety Recall** | 7.1% (1/14) | **100.0% (14/14)** | **+92.9%** |
-| **Category Accuracy** | 44.4% | **100.0%** | **+55.6%** |
-| **Task Split Accuracy** | 66.7% | **100.0%** | **+33.3%** |
-| **Urgency Accuracy** | 56.7% | **100.0%** | **+43.3%** |
-| **Constraint Satisfaction** | 70.0% | **100.0%** | **+30.0%** |
+| **Category Accuracy** | 51.0% | **100.0%** | **+49.0%** |
+| **Task Split Accuracy** | 70.6% | **100.0%** | **+29.4%** |
+| **Urgency Accuracy** | 61.8% | **97.1%** | **+35.3%** |
+| **Constraint Satisfaction** | 73.5% | **100.0%** | **+26.5%** |
 
 > **Honest caveat:** Scoring 100% on a 30-case golden regression suite verifies **regression safety and guardrail invariants**, not universal NLU perfection across every regional dialect or voice-note typo. Connecting a live LLM (Gemini / OpenAI / Ollama) dramatically improves generalization on unseen phrasing, while the deterministic guardrail and solver guarantee zero unsafe downgrades or blackout violations.
 

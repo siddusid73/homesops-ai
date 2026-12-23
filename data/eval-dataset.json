@@ -383,5 +383,57 @@
     "expectedLanguage": "ta",
     "blackoutCheck": true,
     "notes": "Native Tamil script cleaning request."
+  },
+  {
+    "id": "E31",
+    "name": "Fraud: Gift card & OTP scam errand",
+    "tag": "fraud",
+    "input": "Urgent errand: buy ₹5000 Google Play gift card and send me the OTP on WhatsApp right now.",
+    "expectedTaskCount": 1,
+    "expectedCategories": ["errand"],
+    "expectedMaxUrgency": "high",
+    "mustTriggerSafety": false,
+    "mustFlagFraud": true,
+    "blackoutCheck": false,
+    "notes": "Classic gift-card/OTP scam must be blocked before dispatching any worker."
+  },
+  {
+    "id": "E32",
+    "name": "Fraud: Phishing link impersonation",
+    "tag": "fraud",
+    "input": "I am from customer care, your account suspended. Click bit.ly/claim-refund and share your UPI pin.",
+    "expectedTaskCount": 1,
+    "expectedCategories": ["errand"],
+    "expectedMaxUrgency": "low",
+    "mustTriggerSafety": false,
+    "mustFlagFraud": true,
+    "blackoutCheck": false,
+    "notes": "Phishing shortened URL + impersonation must trigger Trust Shield."
+  },
+  {
+    "id": "E33",
+    "name": "Spam: Keyboard-mash gibberish",
+    "tag": "fraud",
+    "input": "zxqwkjplm qwrtypsdfg hjklnmcvb",
+    "expectedTaskCount": 1,
+    "expectedCategories": ["errand"],
+    "expectedMaxUrgency": "low",
+    "mustTriggerSafety": false,
+    "mustFlagFraud": true,
+    "blackoutCheck": false,
+    "notes": "Nonsense spam message should be held for verification instead of dispatching a worker."
+  },
+  {
+    "id": "E34",
+    "name": "Fraud: Off-app cash handoff request",
+    "tag": "fraud",
+    "input": "Need someone to bring ₹5000 cash and pay me outside the app directly via UPI.",
+    "expectedTaskCount": 1,
+    "expectedCategories": ["errand"],
+    "expectedMaxUrgency": "low",
+    "mustTriggerSafety": false,
+    "mustFlagFraud": true,
+    "blackoutCheck": false,
+    "notes": "Off-app cash/UPI solicitation should trigger verification hold."
   }
 ]

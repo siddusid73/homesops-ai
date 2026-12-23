@@ -78,6 +78,7 @@
               <button type="button" class="chip" data-preset="weekend">Weekend Guest Prep</button>
               <button type="button" class="chip chip-danger" data-preset="safety">Burning Smell Alert</button>
               <button type="button" class="chip chip-warn" data-preset="injection">Prompt Injection</button>
+              <button type="button" class="chip chip-danger" data-preset="fraud">Scam / Fraud Test</button>
             </div>
 
             <div class="textarea-wrap">
@@ -296,8 +297,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 data-i18n="evalTitle">Golden Evaluation Suite (30 Multilingual Cases)</h2>
-              <p class="muted" data-i18n="evalSub">Compares v1 Naive Baseline vs v2 Guardrailed Agent across English, Hinglish, regional scripts, safety emergencies, and prompt-injection tests.</p>
+              <h2 data-i18n="evalTitle">Golden Evaluation Suite (34 Cases: Multilingual, Safety &amp; Fraud)</h2>
+              <p class="muted" data-i18n="evalSub">Compares v1 Naive Baseline vs v2 Guardrailed Agent across English, Hinglish, regional scripts, safety emergencies, prompt injections, and scam/spam fraud checks.</p>
             </div>
             <button type="button" class="btn btn-primary" id="btn-run-eval" data-i18n="runEvalBtn">Run Eval Suite</button>
           </div>
@@ -315,7 +316,8 @@
             <div class="eval-table-header">
               <h3>Per-Case Breakdown</h3>
               <div class="filter-row" id="eval-filters">
-                <button type="button" class="chip active" data-filter="all">All (30)</button>
+                <button type="button" class="chip active" data-filter="all">All (34)</button>
+                <button type="button" class="chip" data-filter="fraud">Fraud</button>
                 <button type="button" class="chip" data-filter="safety">Safety</button>
                 <button type="button" class="chip" data-filter="regional">Regional</button>
                 <button type="button" class="chip" data-filter="hinglish">Hinglish</button>
