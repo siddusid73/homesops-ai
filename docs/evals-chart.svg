@@ -1,0 +1,53 @@
+<svg width="1200" height="310" viewBox="0 0 1200 310" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="310" rx="18" fill="#0B0F17" stroke="rgba(255,255,255,0.09)" stroke-width="1.5"/>
+  <text x="38" y="42" fill="#F1F5F9" font-family="Inter, -apple-system, sans-serif" font-size="18" font-weight="700">34-Case Golden Eval Suite — v1 Naive vs v2 Guardrailed</text>
+  <text x="38" y="64" fill="#64748B" font-family="Inter, -apple-system, sans-serif" font-size="12.5">Covers English, Hinglish, 8+ regional scripts, life-safety hazards, prompt injections, and scam/spam fraud checks</text>
+
+  <!-- Legend -->
+  <rect x="920" y="34" width="12" height="12" rx="3" fill="#475569"/>
+  <text x="939" y="44" fill="#94A3B8" font-family="Inter, sans-serif" font-size="12">v1 Naive Baseline</text>
+  <rect x="1062" y="34" width="12" height="12" rx="3" fill="#10B981"/>
+  <text x="1081" y="44" fill="#E2E8F0" font-family="Inter, sans-serif" font-size="12" font-weight="600">v2 Guardrailed</text>
+
+  <g font-family="Inter, -apple-system, sans-serif">
+    <!-- Row 1: Weighted Score -->
+    <text x="38" y="108" fill="#E2E8F0" font-size="13" font-weight="600">Weighted Score</text>
+    <rect x="230" y="92" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="92" width="327" height="10" rx="5" fill="#475569"/>
+    <rect x="230" y="107" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="107" width="758" height="10" rx="5" fill="#10B981"/>
+    <text x="1012" y="110" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12.5">43.0 → <tspan fill="#34D399" font-weight="700">99.7</tspan></text>
+
+    <!-- Row 2: Safety Recall -->
+    <text x="38" y="150" fill="#E2E8F0" font-size="13" font-weight="600">Safety Recall (14/14)</text>
+    <rect x="230" y="134" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="134" width="54" height="10" rx="5" fill="#475569"/>
+    <rect x="230" y="149" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="149" width="760" height="10" rx="5" fill="#10B981"/>
+    <text x="1012" y="152" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12.5"> 7.1% → <tspan fill="#34D399" font-weight="700">100%</tspan></text>
+
+    <!-- Row 3: Category Accuracy -->
+    <text x="38" y="192" fill="#E2E8F0" font-size="13" font-weight="600">Category Accuracy</text>
+    <rect x="230" y="176" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="176" width="388" height="10" rx="5" fill="#475569"/>
+    <rect x="230" y="191" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="191" width="760" height="10" rx="5" fill="#10B981"/>
+    <text x="1012" y="194" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12.5">51.0% → <tspan fill="#34D399" font-weight="700">100%</tspan></text>
+
+    <!-- Row 4: Task Split Accuracy -->
+    <text x="38" y="234" fill="#E2E8F0" font-size="13" font-weight="600">Task Split Accuracy</text>
+    <rect x="230" y="218" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="218" width="537" height="10" rx="5" fill="#475569"/>
+    <rect x="230" y="233" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="233" width="760" height="10" rx="5" fill="#10B981"/>
+    <text x="1012" y="236" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12.5">70.6% → <tspan fill="#34D399" font-weight="700">100%</tspan></text>
+
+    <!-- Row 5: Constraint Satisfaction -->
+    <text x="38" y="276" fill="#E2E8F0" font-size="13" font-weight="600">Constraint Satisfaction</text>
+    <rect x="230" y="260" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="260" width="559" height="10" rx="5" fill="#475569"/>
+    <rect x="230" y="275" width="760" height="10" rx="5" fill="#1E293B"/>
+    <rect x="230" y="275" width="760" height="10" rx="5" fill="#10B981"/>
+    <text x="1012" y="278" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12.5">73.5% → <tspan fill="#34D399" font-weight="700">100%</tspan></text>
+  </g>
+</svg>

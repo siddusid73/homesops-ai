@@ -1,0 +1,76 @@
+<svg width="1200" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090D14"/>
+      <stop offset="55%" stop-color="#0D1420"/>
+      <stop offset="100%" stop-color="#091318"/>
+    </linearGradient>
+    <radialGradient id="glowGreen" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(220 110) rotate(20) scale(460 220)">
+      <stop stop-color="#10B981" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBlue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1020 80) rotate(-18) scale(420 220)">
+      <stop stop-color="#3B82F6" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="logoGrad" x1="0" y1="0" x2="84" y2="84" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2EE0A4"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="22" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="22" fill="url(#grid)"/>
+  <rect width="1200" height="320" rx="22" fill="url(#glowGreen)"/>
+  <rect width="1200" height="320" rx="22" fill="url(#glowBlue)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="21.25" stroke="rgba(255,255,255,0.10)" stroke-width="1.5"/>
+
+  <!-- Brand Logo Mark -->
+  <g transform="translate(88 92)">
+    <rect width="84" height="84" rx="20" fill="url(#logoGrad)"/>
+    <rect x="1" y="1" width="82" height="82" rx="19" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+    <path d="M25 22V62M59 22V62M25 42H59" stroke="#042117" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="198" y="132" fill="#F1F5F9" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.6">
+    HomeOps <tspan fill="#22C58B">AI</tspan>
+  </text>
+  <text x="198" y="172" fill="#94A3B8" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="21" font-weight="450">
+    Multilingual Household Operations &amp; Dispatch Agent
+  </text>
+
+  <!-- Crisp Feature Pills -->
+  <g transform="translate(88 218)" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="13.5" font-weight="600">
+    <rect x="0" y="0" width="164" height="36" rx="18" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.42)"/>
+    <text x="82" y="23" text-anchor="middle" fill="#6EE7B7">15 Indian Languages</text>
+
+    <rect x="178" y="0" width="170" height="36" rx="18" fill="rgba(59,130,246,0.13)" stroke="rgba(59,130,246,0.38)"/>
+    <text x="263" y="23" text-anchor="middle" fill="#93C5FD">Safety + Fraud Shield</text>
+
+    <rect x="362" y="0" width="182" height="36" rx="18" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.14)"/>
+    <text x="453" y="23" text-anchor="middle" fill="#E2E8F0">Language-First Solver</text>
+
+    <rect x="558" y="0" width="152" height="36" rx="18" fill="rgba(245,158,11,0.13)" stroke="rgba(245,158,11,0.38)"/>
+    <text x="634" y="23" text-anchor="middle" fill="#FCD34D">34-Case Eval Lab</text>
+
+    <rect x="724" y="0" width="154" height="36" rx="18" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.14)"/>
+    <text x="801" y="23" text-anchor="middle" fill="#E2E8F0">Zero Dependencies</text>
+  </g>
+
+  <!-- Right-side Pipeline Node Visual -->
+  <g transform="translate(932 68)">
+    <rect width="194" height="178" rx="16" fill="rgba(15,23,42,0.72)" stroke="rgba(255,255,255,0.10)"/>
+    <text x="20" y="30" fill="#64748B" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700" letter-spacing="0.8">EVAL BENCHMARK</text>
+    <text x="20" y="72" fill="#34D399" font-family="ui-monospace, Menlo, monospace" font-size="38" font-weight="800">99.7</text>
+    <text x="118" y="72" fill="#475569" font-family="ui-monospace, Menlo, monospace" font-size="16" font-weight="600">/100</text>
+    <rect x="20" y="90" width="154" height="8" rx="4" fill="rgba(255,255,255,0.08)"/>
+    <rect x="20" y="90" width="153" height="8" rx="4" fill="#10B981"/>
+    <text x="20" y="122" fill="#94A3B8" font-family="Inter, sans-serif" font-size="12">Safety Recall: <tspan fill="#6EE7B7" font-weight="700">100% (14/14)</tspan></text>
+    <text x="20" y="144" fill="#94A3B8" font-family="Inter, sans-serif" font-size="12">Pass Rate: <tspan fill="#E2E8F0" font-weight="700">34 / 34</tspan></text>
+    <text x="20" y="164" fill="#94A3B8" font-family="Inter, sans-serif" font-size="12">vs v1 Baseline: <tspan fill="#34D399" font-weight="700">+56.7 pts</tspan></text>
+  </g>
+</svg>

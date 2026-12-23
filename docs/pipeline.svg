@@ -1,0 +1,59 @@
+<svg width="1200" height="230" viewBox="0 0 1200 230" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="230" rx="18" fill="#0B0F17" stroke="rgba(255,255,255,0.09)" stroke-width="1.5"/>
+  <text x="36" y="38" fill="#64748B" font-family="ui-monospace, Menlo, monospace" font-size="11.5" font-weight="700" letter-spacing="1.1">5-STAGE OBSERVABLE DISPATCH PIPELINE</text>
+
+  <!-- Stage Cards -->
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+    <!-- 1 -->
+    <rect x="36" y="64" width="204" height="122" rx="13" fill="#131926" stroke="rgba(59,130,246,0.45)"/>
+    <text x="54" y="92" fill="#60A5FA" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">STAGE 1 · AI / NLU</text>
+    <text x="54" y="118" fill="#F1F5F9" font-size="15.5" font-weight="700">Intake &amp; Language</text>
+    <text x="54" y="140" fill="#94A3B8" font-size="12">15 Indian languages</text>
+    <text x="54" y="158" fill="#94A3B8" font-size="12">Gemini · OpenAI · Local</text>
+    <text x="54" y="176" fill="#64748B" font-size="11">Splits compound tasks</text>
+
+    <!-- Arrow -->
+    <path d="M248 125H264M260 119L266 125L260 131" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 2 -->
+    <rect x="272" y="64" width="204" height="122" rx="13" fill="#131926" stroke="rgba(239,68,68,0.48)"/>
+    <text x="290" y="92" fill="#F87171" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">STAGE 2 · DETERMINISTIC</text>
+    <text x="290" y="118" fill="#F1F5F9" font-size="15.5" font-weight="700">Safety Guardrail</text>
+    <text x="290" y="140" fill="#94A3B8" font-size="12">Gas · Fire · Smoke · Shock</text>
+    <text x="290" y="158" fill="#94A3B8" font-size="12">Prompt-injection shield</text>
+    <text x="290" y="176" fill="#FCA5A5" font-size="11" font-weight="600">100% recall (14/14)</text>
+
+    <!-- Arrow -->
+    <path d="M484 125H500M496 119L502 125L496 131" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 3 -->
+    <rect x="508" y="64" width="204" height="122" rx="13" fill="#131926" stroke="rgba(245,158,11,0.48)"/>
+    <text x="526" y="92" fill="#FBBF24" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">STAGE 3 · TRUST</text>
+    <text x="526" y="118" fill="#F1F5F9" font-size="15.5" font-weight="700">Fraud &amp; Spam Shield</text>
+    <text x="526" y="140" fill="#94A3B8" font-size="12">Gift cards · OTP · Phishing</text>
+    <text x="526" y="158" fill="#94A3B8" font-size="12">Gibberish &amp; burst velocity</text>
+    <text x="526" y="176" fill="#FCD34D" font-size="11" font-weight="600">Blocks before dispatch</text>
+
+    <!-- Arrow -->
+    <path d="M720 125H736M732 119L738 125L732 131" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 4 -->
+    <rect x="744" y="64" width="204" height="122" rx="13" fill="#131926" stroke="rgba(16,185,129,0.50)"/>
+    <text x="762" y="92" fill="#34D399" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">STAGE 4 · SOLVER</text>
+    <text x="762" y="118" fill="#F1F5F9" font-size="15.5" font-weight="700">Language-First Match</text>
+    <text x="762" y="140" fill="#94A3B8" font-size="12">Tier 1: Same language</text>
+    <text x="762" y="158" fill="#94A3B8" font-size="12">Tier 2: Best free fallback</text>
+    <text x="762" y="176" fill="#6EE7B7" font-size="11" font-weight="600">Fixed area-tier pricing</text>
+
+    <!-- Arrow -->
+    <path d="M956 125H972M968 119L974 125L968 131" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 5 -->
+    <rect x="980" y="64" width="184" height="122" rx="13" fill="#131926" stroke="rgba(139,92,246,0.45)"/>
+    <text x="998" y="92" fill="#A78BFA" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">STAGE 5 · HANDOFF</text>
+    <text x="998" y="118" fill="#F1F5F9" font-size="15.5" font-weight="700">Comms &amp; 2-OTP</text>
+    <text x="998" y="140" fill="#94A3B8" font-size="12">Native-lang WhatsApp</text>
+    <text x="998" y="158" fill="#94A3B8" font-size="12">Maps link · OTP · QR pay</text>
+    <text x="998" y="176" fill="#C4B5FD" font-size="11">Receipt &amp; audit trace</text>
+  </g>
+</svg>
