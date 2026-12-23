@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AppState, EvalCase, WorkerAccount } from './types.ts';
+import { getRateCardForLocation } from './agent/pricing.ts';
 import {
   encryptSensitive,
   hashPassword,
@@ -144,5 +145,6 @@ export function sanitizePublicState(state: AppState) {
         };
       }),
     registeredCustomerCount: (state.customerAccounts ?? []).length,
+    rateCard: getRateCardForLocation(state.location),
   };
 }

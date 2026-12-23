@@ -17,6 +17,7 @@ import type {
 import { buildLocationSummary, formatProMessage, formatResidentMessage } from './agent/language.ts';
 import { resolveEnvLLMConfig } from './agent/llm.ts';
 import { runHomeOpsPipeline } from './agent/pipeline.ts';
+import { calculateTaskPrice, getFixedHourlyRate } from './agent/pricing.ts';
 import { replanForDisruption } from './agent/replanner.ts';
 import { proSpeaksLanguage } from './agent/scheduler.ts';
 import { rangesOverlap, toHHMM, toMinutes } from './agent/safety.ts';
@@ -376,6 +377,7 @@ const server = createServer(async (req, res) => {
       const langs = Array.isArray(body.languages) && body.languages.length > 0 ? body.languages : ['English'];
       const digits = (body.phone ?? '').replace(/\D/g, '');
 
+      const fixedRate = getFixedHourlyRate(skills[0] ?? 'cleaning', state.location).hourlyRateInr;
       // Locked until approved: available=false & verified=false!
       state.professionals.push({
         id: proId,
@@ -392,7 +394,7 @@ const server = createServer(async (req, res) => {
         available: false,
         verified: false,
         phoneMask: digits.length >= 4 ? `+91 ••••• ${digits.slice(-4)}` : '+91 ••••• NEW',
-        hourlyRateInr: Math.max(150, Math.min(1500, Number(body.hourlyRateInr ?? 299))),
+        hourlyRateInr: fixedRate,
       });
 
       // Temporary locked password hash — replaced with official issued password upon ops approval
@@ -831,6 +833,7 @@ const server = createServer(async (req, res) => {
           lng: typeof body.location.lng === 'number' ? body.location.lng : null,
           mapsUrl: '',
           source: body.location.source ?? 'manual',
+          tierOverride: body.location.tierOverride,
         };
         merged.mapsUrl = buildLocationSummary(merged, state.householdName).mapsUrl;
         state.location = merged;
@@ -931,7 +934,8 @@ const server = createServer(async (req, res) => {
       const taskId = `manual-${randomUUID().slice(0, 6)}`;
       const loc = buildLocationSummary(state.location, state.householdName);
       const otp = pickedPro ? generateSecureOtp() : null;
-      const cost = pickedPro ? Math.ceil(((pickedPro.hourlyRateInr || 299) * duration) / 60 / 10) * 10 : 0;
+      const price = calculateTaskPrice(category, duration, state.location, urgency === 'critical');
+      const cost = pickedPro ? price.totalInr : 0;
 
       const scheduledItem = {
         taskId,
@@ -955,7 +959,9 @@ const server = createServer(async (req, res) => {
         safetyOverride: false,
         conflictsAvoided: ['Booked at customer-selected exact time'],
         scoreBreakdown: null,
-        reasoning: pickedPro ? `Specifically booked for ${start}–${end}.` : `No worker free at ${start}–${end}.`,
+        reasoning: pickedPro
+          ? `Specifically booked for ${start}–${end} (Fixed ${price.tierLabel} rate ₹${price.hourlyRateInr}/hr → ₹${cost}).`
+          : `No worker free at ${start}–${end}.`,
         residentMessage: formatResidentMessage(state.preferredLanguage, {
           isCritical: urgency === 'critical',
           proName: pickedPro?.name ?? null,

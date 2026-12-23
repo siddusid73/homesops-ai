@@ -205,20 +205,46 @@ function updateEnginePill() {
   }
 }
 
+function renderRateCard() {
+  const rc = appState?.rateCard;
+  if (!rc) return;
+  const badge = $('rate-tier-badge');
+  if (badge) badge.textContent = `${rc.tierLabel} · ${rc.multiplier}×`;
+  const strip = $('rate-card-strip');
+  if (strip) {
+    strip.innerHTML =
+      `<span class="preset-label">Fixed Task Rates:</span>` +
+      Object.entries(rc.rates)
+        .map(([cat, rate]) => `<span class="meta-pill">${esc(cat[0].toUpperCase() + cat.slice(1))} <strong>₹${rate}/hr</strong></span>`)
+        .join('');
+  }
+  const wsSkill = $('ws-skill');
+  const wsRate = $('ws-rate');
+  if (wsSkill && wsRate && rc.rates[wsSkill.value] != null) {
+    wsRate.value = String(rc.rates[wsSkill.value]);
+  }
+}
+
 function syncManualBookingWorkers() {
   if (!appState) return;
   const cat = $('mb-cat').value;
+  const dur = Number($('mb-dur').value || 60);
+  const rc = appState.rateCard;
+  const hourly = rc?.rates?.[cat] ?? 300;
+  const est = Math.max(50, Math.round(((hourly * Math.max(30, dur)) / 60) / 10) * 10);
   const proSelect = $('mb-pro');
   const currentVal = proSelect.value;
   const qualified = appState.professionals.filter((p) => p.available && p.skills.includes(cat));
   proSelect.innerHTML =
     `<option value="">Auto — Language-First (${qualified.length} matching)</option>` +
     qualified
-      .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · ₹${p.hourlyRateInr}/hr · ${esc(p.languages.slice(0, 2).join('/'))}</option>`)
+      .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · Fixed ₹${hourly}/hr · ${esc(p.languages.slice(0, 2).join('/'))}</option>`)
       .join('');
   if (qualified.some((p) => p.id === currentVal)) {
     proSelect.value = currentVal;
   }
+  const mbBtn = document.querySelector('#manual-book-form button[type="submit"]');
+  if (mbBtn) mbBtn.textContent = `Schedule (₹${est})`;
 }
 
 function renderAll() {
@@ -231,6 +257,7 @@ function renderAll() {
   $('badge-schedule').textContent = String(appState.schedule.length);
   $('badge-traces').textContent = String(appState.traces.length);
 
+  renderRateCard();
   syncManualBookingWorkers();
   renderNotificationsBadge();
   syncWorkerLoginSelect();
@@ -595,7 +622,7 @@ function renderRosterTab() {
                 <div class="avatar">${esc(initials(p.name))}</div>
                 <div>
                   <div style="font-weight:650;">${esc(p.name)} <span class="muted">· ★ ${p.rating} (${p.completedJobs} jobs)</span></div>
-                  <div class="muted" style="font-size:12px;">${esc(p.role)} · ${esc(p.shiftStart)}–${esc(p.shiftEnd)} · ${p.distanceKm} km · ₹${p.hourlyRateInr || 299}/hr · ${count} active</div>
+                  <div class="muted" style="font-size:12px;">${esc(p.role)} · ${esc(p.shiftStart)}–${esc(p.shiftEnd)} · ${p.distanceKm} km · Fixed ₹${appState.rateCard?.rates?.[p.skills[0]] ?? p.hourlyRateInr}/hr · ${count} active</div>
                   <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
                     ${p.skills.map((sk) => `<span class="badge badge-neutral">${esc(sk)}</span>`).join('')}
                     <span class="lang-detected-pill">${esc(p.languages.join(', '))}</span>
@@ -838,8 +865,10 @@ $('btn-copy-digest').addEventListener('click', async () => {
   setTimeout(() => ($('btn-copy-digest').textContent = 'Copy Resident Update'), 1500);
 });
 
-// Filter Preferred Worker dropdown automatically when Service category changes!
+// Filter Preferred Worker dropdown & fixed price automatically when Service or Duration changes!
 $('mb-cat').addEventListener('change', syncManualBookingWorkers);
+$('mb-dur').addEventListener('change', syncManualBookingWorkers);
+$('ws-skill').addEventListener('change', renderRateCard);
 
 // Roster skill filter & search box
 $('roster-skill-filters').addEventListener('click', (e) => {
@@ -1261,6 +1290,7 @@ function fillLocationForm(loc) {
   $('home-area-input').value = loc?.area || '';
   $('home-city-input').value = loc?.city || appState?.neighborhood || '';
   $('home-pin-input').value = loc?.pincode || '';
+  $('home-tier-input').value = loc?.tierOverride || '';
   pendingCoords = { lat: loc?.lat ?? null, lng: loc?.lng ?? null, source: loc?.source || 'manual' };
   const mapsUrl = loc?.mapsUrl || (loc?.lat != null && loc?.lng != null
     ? `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`
@@ -1360,6 +1390,7 @@ $('home-form').addEventListener('submit', async (e) => {
       lat: pendingCoords.lat,
       lng: pendingCoords.lng,
       source: pendingCoords.source,
+      tierOverride: $('home-tier-input').value || undefined,
     },
   };
   const data = await api('/api/settings', { method: 'PATCH', body: JSON.stringify(payload) });

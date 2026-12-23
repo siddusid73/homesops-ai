@@ -170,9 +170,11 @@
           <div class="card-header">
             <div>
               <h2 data-i18n="manualBookTitle">Book a Specific Time Slot</h2>
-              <p class="muted" data-i18n="manualBookSub">Pick an exact time, trade, and optional preferred worker (or let the system prioritize workers who speak your language).</p>
+              <p class="muted" data-i18n="manualBookSub">Fixed rates apply per task based on your location tier (Metro, Tier-2 City, Town, or Village). Click the location pin to switch area.</p>
             </div>
+            <span class="badge badge-ok" id="rate-tier-badge">Metro City · 1.0×</span>
           </div>
+          <div id="rate-card-strip" class="preset-row" style="margin-bottom:12px;"></div>
           <form id="manual-book-form" class="manual-book-grid">
             <label class="field"><span>Issue / Task</span><input type="text" id="mb-title" placeholder="e.g. Bathroom tap repair" required /></label>
             <label class="field"><span>Service</span>
@@ -353,7 +355,7 @@
               <label class="field"><span>Languages (comma separated)</span><input type="text" id="ws-langs" placeholder="Telugu, Kannada, Hindi" value="English, Hindi" /></label>
             </div>
             <div class="form-row-2">
-              <label class="field"><span>Hourly Rate (₹)</span><input type="number" id="ws-rate" value="299" min="150" max="1500" /></label>
+              <label class="field"><span>Fixed Hourly Rate (₹/hr)</span><input type="number" id="ws-rate" value="350" readonly title="Fixed rate per task & area tier" /></label>
               <label class="field"><span>UPI ID (for receiving payments)</span><input type="text" id="ws-upi" placeholder="ravi@okaxis" /></label>
             </div>
             <button type="submit" class="btn btn-primary btn-sm" style="width:fit-content;">Submit Application for Approval</button>
@@ -619,6 +621,15 @@
           <label class="field"><span>Area / Locality</span><input type="text" id="home-area-input" placeholder="Koramangala" /></label>
           <label class="field"><span>City</span><input type="text" id="home-city-input" placeholder="Bengaluru" required /></label>
         </div>
+        <label class="field"><span>Area Pricing Tier</span>
+          <select id="home-tier-input">
+            <option value="">Auto-detect from City / Area</option>
+            <option value="metro">Metro City (1.0× — Bengaluru, Mumbai, Delhi, Hyderabad, Chennai)</option>
+            <option value="tier2">Tier-2 City (0.8× — Mangaluru, Kochi, Mysuru, Jaipur, Surat)</option>
+            <option value="town">Town / Semi-Urban (0.65×)</option>
+            <option value="village">Village / Rural (0.5×)</option>
+          </select>
+        </label>
         <div class="modal-actions">
           <a id="loc-maps-preview" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="margin-right:auto;text-decoration:none;">Open in Maps ↗</a>
           <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-home">Cancel</button>

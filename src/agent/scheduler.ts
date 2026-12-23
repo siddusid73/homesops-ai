@@ -14,6 +14,7 @@ import {
   formatResidentMessage,
   getLanguageMeta,
 } from './language.ts';
+import { calculateTaskPrice } from './pricing.ts';
 import { compareUrgency, rangesOverlap, toHHMM, toMinutes } from './safety.ts';
 
 const TRAVEL_BUFFER_MIN = 15;
@@ -51,12 +52,6 @@ function generateArrivalOtp(taskId: string): string {
     hash = (hash * 31 + taskId.charCodeAt(i)) % 9000;
   }
   return String(1000 + Math.abs(hash));
-}
-
-function estimateCost(pro: Professional, minutes: number, isCritical: boolean): number {
-  const base = Math.round(((pro.hourlyRateInr || 299) * Math.max(30, minutes)) / 60);
-  const rounded = Math.ceil(base / 10) * 10;
-  return isCritical ? rounded + 150 : rounded;
 }
 
 function scorePro(
@@ -242,7 +237,8 @@ export function scheduleTasks(
       const start = toHHMM(bestCandidate.startMin);
       const end = toHHMM(bestCandidate.endMin);
       const proLang: LanguageCode = bestCandidate.pro.preferredLanguage ?? 'en';
-      const cost = estimateCost(bestCandidate.pro, task.estimatedMinutes, isCritical);
+      const price = calculateTaskPrice(task.category, task.estimatedMinutes, homeLocation, isCritical);
+      const cost = price.totalInr;
       const otp = generateArrivalOtp(task.id);
 
       const fallbackNote =
@@ -301,7 +297,7 @@ export function scheduleTasks(
         safetyOverride: task.safetyOverride,
         conflictsAvoided: bestCandidate.conflictsAvoided,
         scoreBreakdown: bestCandidate.score,
-        reasoning: `${task.reasoning} ${tierText}: assigned ${bestCandidate.pro.name} (est. ₹${cost}, score ${bestCandidate.score.total}).`,
+        reasoning: `${task.reasoning} ${tierText}: assigned ${bestCandidate.pro.name} (Fixed ${price.tierLabel} rate ₹${price.hourlyRateInr}/hr → ₹${cost}, score ${bestCandidate.score.total}).`,
         escalationAdvice: task.escalationAdvice,
         residentMessage,
         proMessage,

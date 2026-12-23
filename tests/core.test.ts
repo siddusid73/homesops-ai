@@ -4,6 +4,7 @@ import { runHomeOpsPipeline } from '../src/agent/pipeline.ts';
 import { replanForDisruption } from '../src/agent/replanner.ts';
 import { rangesOverlap, toMinutes } from '../src/agent/safety.ts';
 import { runEvalSuite } from '../src/eval/harness.ts';
+import { calculateTaskPrice, resolveLocationTier } from '../src/agent/pricing.ts';
 import {
   checkRateLimit,
   decryptSensitive,
@@ -235,5 +236,27 @@ describe('Security, encryption & privacy', () => {
       assert.equal(checkRateLimit(ip, 3, 60_000).allowed, true);
     }
     assert.equal(checkRateLimit(ip, 3, 60_000).allowed, false);
+  });
+});
+
+describe('Area-aware fixed task pricing', () => {
+  it('applies fixed rates per task and scales across metro, tier-2 city, town, and village', () => {
+    const metro = calculateTaskPrice('plumbing', 60, { city: 'Bengaluru' });
+    const tier2 = calculateTaskPrice('plumbing', 60, { city: 'Mangaluru' });
+    const town = calculateTaskPrice('plumbing', 60, { city: 'Small Town' });
+    const village = calculateTaskPrice('plumbing', 60, { city: 'Kodial Village' });
+
+    assert.equal(resolveLocationTier({ city: 'Mumbai' }).tier, 'metro');
+    assert.equal(resolveLocationTier({ city: 'Kochi' }).tier, 'tier2');
+    assert.equal(resolveLocationTier({ city: 'Greenfield Village' }).tier, 'village');
+
+    assert.ok(metro.totalInr > tier2.totalInr);
+    assert.ok(tier2.totalInr > town.totalInr);
+    assert.ok(town.totalInr > village.totalInr);
+
+    const elec = calculateTaskPrice('electrical', 60, { city: 'Bengaluru' });
+    const errand = calculateTaskPrice('errand', 60, { city: 'Bengaluru' });
+    assert.ok(elec.totalInr > metro.totalInr);
+    assert.ok(metro.totalInr > errand.totalInr);
   });
 });

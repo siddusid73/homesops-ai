@@ -43,6 +43,7 @@ export interface HomeLocation {
   lng: number | null;
   mapsUrl: string;
   source: 'gps' | 'search' | 'manual';
+  tierOverride?: 'metro' | 'tier2' | 'town' | 'village';
 }
 
 export interface LLMConfig {
