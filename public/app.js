@@ -956,15 +956,15 @@ document.body.addEventListener('click', async (e) => {
       const data = await api(`/api/worker/${encodeURIComponent(target.dataset.approveWorker)}/approve`, { method: 'POST' });
       appState = data.state;
       renderAll();
-      alert(`Approved ${data.approved.name}!\n\nOfficial Worker ID: ${data.approved.workerCode}\nTemporary Password: ${data.approved.issuedPassword}\n\nShare these credentials with the worker so they can sign in on the Worker Portal and start accepting jobs.`);
-    } catch (err) { alert(err.message); }
+      showToast(`Approved ${data.approved.name} — ID: ${data.approved.workerCode} · Password: ${data.approved.issuedPassword}`, 'ok', 10000);
+    } catch (err) { showToast(err.message, 'error', 5000); }
   } else if (target.dataset.deleteBlk) {
     const data = await api(`/api/blackouts/${encodeURIComponent(target.dataset.deleteBlk)}`, { method: 'DELETE' });
     appState = data.state; renderAll();
   } else if (target.dataset.verifyArrival) {
     const taskId = target.dataset.verifyArrival;
     const task = appState.schedule.find((x) => x.taskId === taskId);
-    const otp = prompt(`Enter the 4-digit Arrival OTP for "${task?.title || 'this visit'}" (demo hint: ${task?.arrivalOtp || 'check booking card'}):`);
+    const otp = await askOtp({ title: 'Verify Arrival OTP', desc: `Enter the 4-digit code for "${task?.title || 'this visit'}" to start work.`, hint: task?.arrivalOtp ? `Demo hint: ${task.arrivalOtp}` : '' });
     if (!otp) return;
     try {
       const data = await api(`/api/schedule/${encodeURIComponent(taskId)}/verify-arrival`, {
@@ -972,16 +972,16 @@ document.body.addEventListener('click', async (e) => {
       });
       appState = data.state; renderAll();
       if (activeWorkerPortal) renderWorkerPortal((await api('/api/worker/me')).portal);
-    } catch (err) { alert(err.message); }
+    } catch (err) { showToast(err.message, 'error', 5000); }
   } else if (target.dataset.reqComplete) {
     const taskId = target.dataset.reqComplete;
     const data = await api(`/api/schedule/${encodeURIComponent(taskId)}/request-completion`, { method: 'POST' });
     appState = data.state; renderAll();
     if (activeWorkerPortal) renderWorkerPortal((await api('/api/worker/me')).portal);
-    alert('Completion OTP sent to the Customer Notification Bell! Click the bell icon in the top-right header to view it.');
+    showToast('Completion OTP sent to your Notification Bell in the top bar.', 'ok', 5000);
   } else if (target.dataset.verifyComplete) {
     const taskId = target.dataset.verifyComplete;
-    const otp = prompt('Check your Notification Bell (top-right) and enter the 4-digit Completion OTP to unlock payment:');
+    const otp = await askOtp({ title: 'Verify Completion OTP', desc: 'Open the Notification Bell in the top bar and enter the 4-digit Completion OTP to unlock payment.', hint: 'Sent to Notifications' });
     if (!otp) return;
     try {
       const data = await api(`/api/schedule/${encodeURIComponent(taskId)}/verify-completion`, {
@@ -989,7 +989,7 @@ document.body.addEventListener('click', async (e) => {
       });
       appState = data.state; renderAll();
       openPaymentModal(data.checkout);
-    } catch (err) { alert(err.message); }
+    } catch (err) { showToast(err.message, 'error', 5000); }
   } else if (target.dataset.openPay) {
     openPaymentModal({
       taskId: target.dataset.openPay,
@@ -1020,7 +1020,7 @@ document.body.addEventListener('click', async (e) => {
         const me = await api('/api/worker/me').catch(() => null);
         if (me?.portal) renderWorkerPortal(me.portal);
       }
-      alert(`Payment Successful! Receipt: ${data.payment.receiptId} · Paid ₹${data.payment.grossAmountInr} (Worker net ₹${data.payment.workerNetInr}).`);
+      showToast(`Paid ₹${data.payment.grossAmountInr} · Receipt ${data.payment.receiptId} (Worker net ₹${data.payment.workerNetInr})`, 'ok', 6500);
     } catch (err) {
       $('pay-error').textContent = err.message;
       $('pay-error').classList.remove('hidden');
@@ -1232,7 +1232,7 @@ $('wd-payout-form').addEventListener('submit', async (e) => {
     $('wd-payout-msg').textContent = 'Payout details saved securely!';
     $('wd-payout-msg').classList.remove('hidden');
   } catch (err) {
-    alert(err.message);
+    showToast(err.message, 'error', 5000);
   }
 });
 
@@ -1250,7 +1250,7 @@ $('blackout-form').addEventListener('submit', async (e) => {
     });
     appState = data.state; renderAll(); e.target.reset();
   } catch (err) {
-    alert(err.message);
+    showToast(err.message, 'error', 5000);
   }
 });
 
@@ -1442,5 +1442,75 @@ async function init() {
   syncCustomerUI();
   renderAll();
 }
+
+
+// Non-blocking toast feedback (replaces native alert())
+function showToast(message, type = 'ok', ms = 4200) {
+  const wrap = $('toast-container');
+  if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = `toast ${type === 'error' ? 'error' : type === 'warn' ? 'warn' : ''}`;
+  el.textContent = message;
+  wrap.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.18s ease';
+    setTimeout(() => el.remove(), 200);
+  }, ms);
+}
+
+// Accessible OTP dialog (replaces native prompt())
+let otpResolver = null;
+function askOtp({ title, desc, hint }) {
+  return new Promise((resolve) => {
+    otpResolver = resolve;
+    $('otp-modal-title').textContent = title;
+    $('otp-modal-desc').textContent = desc;
+    $('otp-modal-hint').textContent = hint || '';
+    $('otp-modal-input').value = '';
+    $('otp-modal').classList.remove('hidden');
+    setTimeout(() => $('otp-modal-input').focus(), 20);
+  });
+}
+function closeOtpModal(value = null) {
+  $('otp-modal').classList.add('hidden');
+  if (otpResolver) {
+    const fn = otpResolver;
+    otpResolver = null;
+    fn(value);
+  }
+}
+$('btn-close-otp').addEventListener('click', () => closeOtpModal(null));
+$('btn-cancel-otp').addEventListener('click', () => closeOtpModal(null));
+$('otp-modal-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  closeOtpModal($('otp-modal-input').value.trim());
+});
+
+// Close any open modal on Escape or clicking backdrop
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => {
+      if (m.id === 'otp-modal') closeOtpModal(null);
+      else m.classList.add('hidden');
+    });
+  }
+});
+document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) {
+      if (backdrop.id === 'otp-modal') closeOtpModal(null);
+      else backdrop.classList.add('hidden');
+    }
+  });
+});
+
+// Ctrl+Enter / Cmd+Enter runs Dispatch Agent immediately
+$('dispatch-input').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    $('btn-run-dispatch').click();
+  }
+});
 
 init().catch((err) => console.error('Init failed:', err));

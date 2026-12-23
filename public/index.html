@@ -49,7 +49,7 @@
       <button class="tab active" data-tab="dispatch" role="tab" type="button"><span data-i18n="tabDispatch">Dispatch Agent</span></button>
       <button class="tab" data-tab="schedule" role="tab" type="button"><span data-i18n="tabSchedule">Schedule &amp; Book</span> <span class="tab-badge" id="badge-schedule">0</span></button>
       <button class="tab" data-tab="roster" role="tab" type="button"><span data-i18n="tabRoster">Workers &amp; Busy Hours</span></button>
-      <button class="tab" data-tab="worker" role="tab" type="button"><span>Worker Portal</span></button>
+      <button class="tab" data-tab="worker" role="tab" type="button"><span>Workers Portal</span></button>
       <button class="tab" data-tab="evals" role="tab" type="button"><span data-i18n="tabEvals">AI Evals Lab</span></button>
       <button class="tab" data-tab="traces" role="tab" type="button"><span data-i18n="tabTraces">Activity Log</span> <span class="tab-badge" id="badge-traces">0</span></button>
     </nav>
@@ -118,6 +118,7 @@
                 <input type="checkbox" id="auto-commit" />
                 <span data-i18n="autoCommit">Add directly to today’s schedule</span>
               </label>
+              <span class="kbd-hint">Ctrl+Enter to run</span>
               <button type="button" class="btn btn-primary" id="btn-run-dispatch">
                 <span id="run-btn-text" data-i18n="runBtn">Run Dispatch Agent</span>
                 <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -138,8 +139,8 @@
             </div>
 
             <div id="pipeline-empty" class="empty-state">
-              <svg class="svg-ico" style="width:28px;height:28px;margin-bottom:8px;color:var(--emerald);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <div>Run a request to inspect language detection, safety guardrails, Tier-1 language-matched worker assignment, Arrival OTP, estimated ₹ cost, and directions link.</div>
+              <div>Enter or speak a request on the left to inspect language detection, safety checks, worker priority, OTP, estimated cost, and directions.</div>
+            </div>
             </div>
 
             <div id="pipeline-trace-list" class="trace-list hidden"></div>
@@ -687,6 +688,31 @@
       </form>
     </div>
   </div>
+
+
+  <!-- Accessible OTP Verification Modal (replaces native prompt()) -->
+  <div class="modal-backdrop hidden" id="otp-modal" role="dialog" aria-modal="true" aria-labelledby="otp-modal-title">
+    <div class="modal" style="max-width:380px;">
+      <div class="card-header">
+        <div>
+          <h3 id="otp-modal-title">Enter OTP</h3>
+          <p class="muted" id="otp-modal-desc">Enter the 4-digit code to continue.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-otp" aria-label="Close">✕</button>
+      </div>
+      <form id="otp-modal-form" class="stack-sm">
+        <input type="text" id="otp-modal-input" class="otp-input" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" autocomplete="one-time-code" required />
+        <div id="otp-modal-hint" class="muted" style="font-size:12px;text-align:center;"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-otp">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-otp">Verify</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Non-blocking Toast Container (replaces native alert()) -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script type="module" src="/app.js"></script>
 </body>
