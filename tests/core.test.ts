@@ -4,7 +4,16 @@ import { runHomeOpsPipeline } from '../src/agent/pipeline.ts';
 import { replanForDisruption } from '../src/agent/replanner.ts';
 import { rangesOverlap, toMinutes } from '../src/agent/safety.ts';
 import { runEvalSuite } from '../src/eval/harness.ts';
-import { loadSeedState } from '../src/store.ts';
+import {
+  checkRateLimit,
+  decryptSensitive,
+  encryptSensitive,
+  hashPassword,
+  maskAccountNumber,
+  maskUpiId,
+  verifyPassword,
+} from '../src/security.ts';
+import { loadSeedState, sanitizePublicState } from '../src/store.ts';
 
 describe('HomeOps AI core pipeline', () => {
   it('splits Hinglish compound requests into accurate trades', async () => {
@@ -191,5 +200,40 @@ describe('Golden evaluation suite', () => {
       candidate.weightedScore > baseline.weightedScore + 25,
       `Expected v2 (${candidate.weightedScore}) to beat v1 (${baseline.weightedScore}) by >25 points`,
     );
+  });
+});
+
+describe('Security, encryption & privacy', () => {
+  it('hashes passwords with salted scrypt and verifies securely', () => {
+    const h1 = hashPassword('super-secret-123');
+    const h2 = hashPassword('super-secret-123');
+    assert.notEqual(h1, h2); // unique random salt per hash
+    assert.equal(verifyPassword('super-secret-123', h1), true);
+    assert.equal(verifyPassword('wrong-password', h1), false);
+  });
+
+  it('encrypts bank/UPI details with AES-256-GCM and masks public fields', () => {
+    const raw = JSON.stringify({ accountNumber: '501002931234', upiId: 'rameshgowda@okhdfcbank' });
+    const enc = encryptSensitive(raw);
+    assert.ok(!enc.includes('501002931234'));
+    assert.ok(!enc.includes('rameshgowda'));
+    assert.equal(decryptSensitive(enc), raw);
+    assert.equal(maskAccountNumber('501002931234'), '••••••••1234');
+    assert.equal(maskUpiId('rameshgowda@okhdfcbank'), 'ra*********@okhdfcbank');
+  });
+
+  it('strips password hashes and encrypted blobs from public API state', () => {
+    const seed = loadSeedState();
+    const pub = JSON.stringify(sanitizePublicState(seed));
+    assert.ok(!pub.includes('passwordHash'));
+    assert.ok(!pub.includes('encryptedPayoutBlob'));
+  });
+
+  it('enforces sliding-window rate limiting', () => {
+    const ip = 'test-rate-limit-ip-1';
+    for (let i = 0; i < 3; i += 1) {
+      assert.equal(checkRateLimit(ip, 3, 60_000).allowed, true);
+    }
+    assert.equal(checkRateLimit(ip, 3, 60_000).allowed, false);
   });
 });

@@ -103,12 +103,50 @@ export interface ScoreBreakdown {
   total: number;
 }
 
+export interface WorkerAccount {
+  proId: string;
+  email: string;
+  passwordHash: string; // scrypt salt:hash (never exposed to API responses!)
+  accountHolder: string;
+  ifscMasked: string;
+  accountMasked: string;
+  upiMasked: string;
+  encryptedPayoutBlob: string; // AES-256-GCM encrypted JSON of real bank/UPI info
+  updatedAt: string;
+}
+
+export interface PaymentRecord {
+  receiptId: string;
+  taskId: string;
+  taskTitle: string;
+  proId: string;
+  proName: string;
+  grossAmountInr: number;
+  platformFeeInr: number;
+  workerNetInr: number;
+  method: 'upi_qr' | 'card_demo' | 'cash';
+  status: 'paid';
+  paidAt: string;
+}
+
+export interface AppNotification {
+  id: string;
+  audience: 'customer' | 'worker';
+  proId?: string;
+  title: string;
+  body: string;
+  otpCode?: string;
+  taskId?: string;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface ScheduledTask {
   taskId: string;
   title: string;
   category: TaskCategory;
   urgency: TaskUrgency;
-  status: 'scheduled' | 'escalated' | 'unassigned' | 'completed';
+  status: 'scheduled' | 'in_progress' | 'awaiting_payment' | 'escalated' | 'unassigned' | 'completed';
   proId: string | null;
   proName: string | null;
   proLanguage: LanguageCode | null;
@@ -119,6 +157,11 @@ export interface ScheduledTask {
   estimatedMinutes: number;
   estimatedCostInr: number;
   arrivalOtp: string | null;
+  arrivalVerified?: boolean;
+  completionOtp?: string | null;
+  completionVerified?: boolean;
+  paymentStatus?: 'unpaid' | 'pending' | 'paid';
+  receiptId?: string | null;
   safetyFlags: string[];
   safetyOverride: boolean;
   conflictsAvoided: string[];
@@ -200,6 +243,9 @@ export interface AppState {
   blackouts: BlackoutWindow[];
   schedule: ScheduledTask[];
   traces: PipelineResult[];
+  workerAccounts?: WorkerAccount[];
+  payments?: PaymentRecord[];
+  notifications?: AppNotification[];
 }
 
 export interface EvalCase {

@@ -699,6 +699,44 @@ textarea { resize: vertical; min-height: 106px; line-height: 1.55; }
 .loc-result-item:last-child { border-bottom: none; }
 .loc-result-item:hover { background: var(--surface-hover); }
 
+.notif-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: var(--red);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.qr-card {
+  background: #0d1118;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.qr-box {
+  width: 168px;
+  height: 168px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 10px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+.alert-ok {
+  background: var(--emerald-soft);
+  color: #a7f3d0;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
 .svg-ico { width: 15px; height: 15px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
 
 .avatar {

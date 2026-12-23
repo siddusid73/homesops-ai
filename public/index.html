@@ -22,6 +22,10 @@
       </div>
 
       <div class="topbar-actions">
+        <button class="engine-pill" id="btn-notifications" type="button" title="Notifications & Completion OTPs" style="position:relative;">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="notif-dot hidden" id="notif-badge">0</span>
+        </button>
         <button class="engine-pill" id="btn-lang-modal" type="button" title="Choose your language (15 Indian languages)">
           <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
           <span id="lang-pill-text">English</span>
@@ -50,6 +54,7 @@
       <button class="tab active" data-tab="dispatch" role="tab" type="button"><span data-i18n="tabDispatch">Dispatch Agent</span></button>
       <button class="tab" data-tab="schedule" role="tab" type="button"><span data-i18n="tabSchedule">Schedule &amp; Book</span> <span class="tab-badge" id="badge-schedule">0</span></button>
       <button class="tab" data-tab="roster" role="tab" type="button"><span data-i18n="tabRoster">Workers &amp; Busy Hours</span></button>
+      <button class="tab" data-tab="worker" role="tab" type="button"><span>Worker Portal</span></button>
       <button class="tab" data-tab="evals" role="tab" type="button"><span data-i18n="tabEvals">AI Evals Lab</span></button>
       <button class="tab" data-tab="traces" role="tab" type="button"><span data-i18n="tabTraces">Activity Log</span> <span class="tab-badge" id="badge-traces">0</span></button>
     </nav>
@@ -292,7 +297,88 @@
         </div>
       </section>
 
-      <!-- TAB 4: AI Evals Lab -->
+      <!-- TAB 4: Worker Portal (Separate Authenticated Worker Account) -->
+      <section class="panel" id="tab-worker">
+        <div class="card" id="worker-login-card">
+          <div class="card-header">
+            <div>
+              <h2>Worker Account Sign-In</h2>
+              <p class="muted">Separate authenticated account for service workers — manage payouts, verify Arrival/Completion OTPs, generate Receive-Payment QR, and track earnings history. Protected with salted <strong>scrypt</strong> hashing &amp; <strong>HttpOnly</strong> session cookies.</p>
+            </div>
+            <span class="badge badge-ok">AES-256-GCM + scrypt</span>
+          </div>
+          <form id="worker-login-form" class="manual-book-grid" style="grid-template-columns:1.5fr 1fr auto;">
+            <label class="field"><span>Worker Account</span><select id="wl-pro-id" required></select></label>
+            <label class="field"><span>Password <small class="muted">(demo: <code>homeops-demo</code>)</small></span><input type="password" id="wl-password" value="homeops-demo" required /></label>
+            <button type="submit" class="btn btn-primary" style="height:38px;">Sign In</button>
+          </form>
+          <div id="wl-error" class="alert alert-danger hidden"></div>
+        </div>
+
+        <div id="worker-dashboard" class="hidden">
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header">
+              <div style="display:flex;gap:12px;align-items:center;">
+                <div class="avatar" id="wd-avatar" style="width:42px;height:42px;font-size:15px;"></div>
+                <div>
+                  <h2 id="wd-name"></h2>
+                  <p class="muted" id="wd-role"></p>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="badge badge-ok">Encrypted Payout Account</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-worker-logout">Sign Out</button>
+              </div>
+            </div>
+            <div class="eval-kpi-grid" id="wd-kpis"></div>
+          </div>
+
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header"><h3>Assigned Visits &amp; Receive-Payment QR</h3></div>
+              <div id="wd-jobs" class="stack-sm"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Encrypted Bank &amp; UPI Payout Details</h3>
+                  <p class="muted">Stored with <strong>AES-256-GCM</strong> encryption at rest. Only masked identifiers are ever returned over the API.</p>
+                </div>
+              </div>
+              <div id="wd-bank-summary" class="card-inset" style="margin-bottom:12px;font-size:12.5px;"></div>
+              <form id="wd-payout-form" class="stack-sm">
+                <label class="field"><span>Account Holder Name</span><input type="text" id="wp-holder" required /></label>
+                <div class="form-row-2">
+                  <label class="field"><span>New Account No. (optional)</span><input type="text" id="wp-acct" placeholder="Enter to update" autocomplete="off" /></label>
+                  <label class="field"><span>IFSC Code</span><input type="text" id="wp-ifsc" placeholder="HDFC0001234" autocomplete="off" /></label>
+                </div>
+                <label class="field"><span>UPI ID (for Scan-to-Pay QR)</span><input type="text" id="wp-upi" placeholder="name@okhdfcbank" autocomplete="off" /></label>
+                <button type="submit" class="btn btn-primary btn-sm">Encrypt &amp; Save Payout Details</button>
+              </form>
+              <div id="wd-payout-msg" class="alert alert-ok hidden" style="margin-top:8px;"></div>
+            </div>
+          </div>
+
+          <div class="grid-2col" style="margin-top:16px;">
+            <div class="card">
+              <div class="card-header"><h3>Payment &amp; Earnings History</h3></div>
+              <div class="table-wrap">
+                <table class="eval-table">
+                  <thead><tr><th>Receipt</th><th>Job</th><th>Gross</th><th>Fee (10%)</th><th>Net Earned</th><th>Method</th></tr></thead>
+                  <tbody id="wd-payments-body"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Worker Notifications</h3></div>
+              <div id="wd-notifs" class="stack-sm"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: AI Evals Lab -->
       <section class="panel" id="tab-evals">
         <div class="card">
           <div class="card-header">
@@ -355,6 +441,46 @@
 
   <!-- Floating Timeline Hover Popover -->
   <div id="tl-popover" class="tl-popover hidden"></div>
+
+  <!-- Notifications Drawer Modal -->
+  <div class="modal-backdrop hidden" id="notif-modal">
+    <div class="modal" style="max-width:480px;">
+      <div class="card-header">
+        <div>
+          <h3>Notifications &amp; OTP Alerts</h3>
+          <p class="muted">Arrival verifications, Completion OTP codes, and payment receipts appear here.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-notif">✕</button>
+      </div>
+      <div id="notif-list" class="stack-sm" style="max-height:360px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Payment / Scan-to-Pay QR Modal -->
+  <div class="modal-backdrop hidden" id="pay-modal">
+    <div class="modal" style="max-width:430px;text-align:center;">
+      <div class="card-header" style="text-align:left;">
+        <div>
+          <h3 id="pay-title">Complete Payment</h3>
+          <p class="muted" id="pay-sub">Demo Sandbox Checkout — replace with Razorpay/Cashfree/NPCI in production.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-pay">✕</button>
+      </div>
+      <div class="qr-card">
+        <div id="pay-qr-svg" class="qr-box"></div>
+        <div style="font-size:24px;font-weight:800;font-family:var(--mono);margin-top:8px;" id="pay-amount">₹0</div>
+        <div class="muted" style="font-size:12px;" id="pay-upi-masked"></div>
+        <div class="badge badge-warn" style="margin-top:6px;">DEMO UPI QR · TEST MODE</div>
+        <div style="margin-top:8px;"><a id="pay-upi-link" href="#" class="btn btn-ghost btn-sm" style="text-decoration:none;">Open UPI Deep Link ↗</a></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-primary btn-sm" data-pay-method="upi_qr" style="justify-content:center;">Paid via UPI</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-pay-method="card_demo" style="justify-content:center;">Card (Demo)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-pay-method="cash" style="justify-content:center;">Cash Paid</button>
+      </div>
+      <div id="pay-error" class="alert alert-danger hidden"></div>
+    </div>
+  </div>
 
   <!-- Language Picker Modal (All 15 Indian Languages) -->
   <div class="modal-backdrop hidden" id="lang-modal">

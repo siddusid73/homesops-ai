@@ -97,6 +97,26 @@ Run `npm run eval` anytime to reproduce:
 
 ---
 
+## Security, Privacy & Payment Flow (Implemented vs Production Scale)
+
+### Implemented in This Repo (`src/security.ts`, `src/server.ts`)
+- **Password Hashing:** Salted `scrypt` + `crypto.timingSafeEqual` (zero plaintext passwords).
+- **Bank / UPI Encryption at Rest:** `AES-256-GCM` authenticated encryption; public API responses strip `passwordHash` and `encryptedPayoutBlob` and return only masked values (`•••• 1000`, `ra***@okhdfcbank`).
+- **Session Auth & HTTP Security:** `HttpOnly; SameSite=Strict` session cookies, CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and per-IP sliding-window rate limiting (`120 req/min`, `429`).
+- **Two-OTP Job Flow & Demo Payment Ledger:** Arrival OTP → Work Started → Server-generated Completion OTP (pushed to Customer Notification Bell) → Demo UPI/Card/Cash checkout modal → Immutable Receipt (`RCP-...`, 10% platform fee, 90% worker net payout) + Worker Portal earnings history & QR preview.
+
+### Required to Scale to 100,000+ (Lakhs) of Users in Production
+| Layer | Local Demo | Production Stack |
+|---|---|---|
+| Database | Atomic JSON file (`data/state.json`) | **PostgreSQL** with transactional locks & read replicas |
+| Sessions & Rate Limiting | In-memory `Map` | **Redis Cluster** + API Gateway WAF |
+| Secrets / Encryption Keys | Env var / dev fallback | **AWS KMS / GCP Secret Manager / Vault** with rotation |
+| Payments & Bank Accounts | Demo Sandbox UPI preview QR | **Razorpay Route / Cashfree / Stripe Connect** (PCI-DSS compliant, never store raw card/bank numbers yourself!) |
+| OTP Delivery | In-app Notification Bell | **MSG91 / Twilio SMS + WhatsApp Business API** |
+| Hosting & Scale | Single Node.js process | Containerized stateless APIs + load balancer + autoscaling + CDN |
+
+---
+
 ## Run Locally
 
 Requires **Node.js ≥ 22.18** (uses native TypeScript type stripping — no `npm install` needed).

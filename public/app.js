@@ -34,6 +34,8 @@ let rosterQuery = '';
 let recognition = null;
 let isListening = false;
 let pendingCoords = { lat: null, lng: null, source: 'manual' };
+let activeWorkerPortal = null;
+let activeCheckout = null;
 
 // Kept in browser memory only
 let llmConfig = { provider: 'local', apiKey: '', model: '', baseUrl: '' };
@@ -77,8 +79,40 @@ function urgencyBadge(u) {
 function statusBadge(s) {
   if (s === 'escalated') return `<span class="badge badge-danger">Safety Alert</span>`;
   if (s === 'scheduled') return `<span class="badge badge-ok">Scheduled</span>`;
+  if (s === 'in_progress') return `<span class="badge badge-info">In Progress</span>`;
+  if (s === 'awaiting_payment') return `<span class="badge badge-warn">Awaiting Payment</span>`;
   if (s === 'completed') return `<span class="badge badge-neutral">Completed</span>`;
   return `<span class="badge badge-warn">Unassigned</span>`;
+}
+
+// Deterministic visual preview QR (clearly labeled DEMO sandbox; replace with real NPCI/Razorpay QR in production)
+function buildDemoQrSvg(seedText) {
+  let h = 2166136261;
+  for (let i = 0; i < seedText.length; i += 1) {
+    h ^= seedText.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const size = 21;
+  let rects = '';
+  const drawFinder = (ox, oy) => {
+    for (let y = 0; y < 7; y += 1) {
+      for (let x = 0; x < 7; x += 1) {
+        const edge = x === 0 || x === 6 || y === 0 || y === 6;
+        const core = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+        if (edge || core) rects += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="#0b0e14"/>`;
+      }
+    }
+  };
+  drawFinder(0, 0); drawFinder(14, 0); drawFinder(0, 14);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const inFinder = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+      if (inFinder) continue;
+      h = Math.imul(h ^ (x * 31 + y * 17), 1103515245) + 12345;
+      if ((h >>> 16) % 2 === 0) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="#0b0e14"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 ${size} ${size}" width="148" height="148" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">${rects}</svg>`;
 }
 
 function tierBadge(tier) {
@@ -197,9 +231,96 @@ function renderAll() {
   $('badge-traces').textContent = String(appState.traces.length);
 
   syncManualBookingWorkers();
+  renderNotificationsBadge();
+  syncWorkerLoginSelect();
   renderScheduleTab();
   renderRosterTab();
   renderTracesTab();
+}
+
+function renderNotificationsBadge() {
+  const notifs = appState?.notifications || [];
+  const unread = notifs.filter((n) => !n.read).length;
+  const badge = $('notif-badge');
+  badge.textContent = String(unread);
+  badge.classList.toggle('hidden', unread === 0);
+}
+
+function syncWorkerLoginSelect() {
+  const sel = $('wl-pro-id');
+  if (!sel || !appState) return;
+  const prev = sel.value;
+  sel.innerHTML = appState.professionals
+    .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.role.split('&')[0].trim())}</option>`)
+    .join('');
+  if (prev) sel.value = prev;
+}
+
+function renderWorkerPortal(portal) {
+  activeWorkerPortal = portal;
+  if (!portal) {
+    $('worker-login-card').classList.remove('hidden');
+    $('worker-dashboard').classList.add('hidden');
+    return;
+  }
+  $('worker-login-card').classList.add('hidden');
+  $('worker-dashboard').classList.remove('hidden');
+  $('wd-avatar').textContent = initials(portal.pro.name);
+  $('wd-name').textContent = portal.pro.name;
+  $('wd-role').textContent = `${portal.pro.role} · ${portal.account.email}`;
+
+  $('wd-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Net Earned</div><div class="kpi-value" style="color:var(--emerald);">₹${portal.earnings.totalEarnedInr}</div><div class="kpi-delta">After ${portal.earnings.platformFeePct}% platform fee</div></div>
+    <div class="kpi-card"><div class="kpi-label">Pending Payout</div><div class="kpi-value">₹${portal.earnings.pendingInr}</div><div class="kpi-delta">${portal.earnings.activeJobsCount} active job(s)</div></div>
+    <div class="kpi-card"><div class="kpi-label">Paid Visits</div><div class="kpi-value">${portal.earnings.completedCount}</div><div class="kpi-delta">★ ${portal.pro.rating} rating</div></div>
+    <div class="kpi-card"><div class="kpi-label">Security</div><div class="kpi-value" style="font-size:15px;">AES-256</div><div class="kpi-delta">scrypt + HttpOnly cookie</div></div>
+  `;
+
+  $('wd-bank-summary').innerHTML = `
+    <div><strong>Account Holder:</strong> ${esc(portal.account.accountHolder)}</div>
+    <div><strong>Account No.:</strong> <code>${esc(portal.account.accountMasked)}</code> · <strong>IFSC:</strong> <code>${esc(portal.account.ifscMasked)}</code></div>
+    <div><strong>UPI ID:</strong> <code>${esc(portal.account.upiMasked)}</code> <span class="badge badge-ok" style="margin-left:4px;">${esc(portal.account.encryptionAlgorithm)}</span></div>
+  `;
+  $('wp-holder').value = portal.account.accountHolder;
+
+  $('wd-jobs').innerHTML = portal.jobs.length
+    ? portal.jobs
+        .map((j) => `
+          <div class="task-card">
+            <div class="task-card-top">
+              <div><div class="task-title">${esc(j.title)}</div><div class="task-meta">${statusBadge(j.status)} <span>${esc(j.start)}–${esc(j.end)}</span> <span class="meta-pill">₹${j.estimatedCostInr || 299}</span></div></div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                ${!j.arrivalVerified && j.status === 'scheduled' ? `<button type="button" class="btn btn-ghost btn-sm" data-verify-arrival="${esc(j.taskId)}">Verify Arrival OTP</button>` : ''}
+                ${j.status === 'in_progress' || (j.status === 'scheduled' && j.arrivalVerified) ? `<button type="button" class="btn btn-ghost btn-sm" data-req-complete="${esc(j.taskId)}">Send Completion OTP</button>` : ''}
+                ${j.paymentStatus !== 'paid' ? `<button type="button" class="btn btn-primary btn-sm" data-worker-qr="${esc(j.taskId)}" data-qr-amt="${j.estimatedCostInr || 299}" data-qr-title="${esc(j.title)}">Generate Payment QR</button>` : `<span class="badge badge-ok">Paid</span>`}
+              </div>
+            </div>
+          </div>`)
+        .join('')
+    : `<div class="muted">No visits assigned to ${esc(portal.pro.name)} yet.</div>`;
+
+  $('wd-payments-body').innerHTML = portal.payments.length
+    ? portal.payments
+        .map((p) => `<tr><td><span class="meta-pill">${esc(p.receiptId)}</span></td><td>${esc(p.taskTitle.slice(0, 28))}</td><td>₹${p.grossAmountInr}</td><td>₹${p.platformFeeInr}</td><td><strong style="color:var(--emerald);">₹${p.workerNetInr}</strong></td><td>${esc(p.method)}</td></tr>`)
+        .join('')
+    : `<tr><td colspan="6" class="muted" style="text-align:center;">No completed payments yet.</td></tr>`;
+
+  $('wd-notifs').innerHTML = portal.notifications.length
+    ? portal.notifications
+        .map((n) => `<div class="diff-row unassigned" style="border-left:3px solid var(--emerald);"><strong>${esc(n.title)}</strong><div class="muted" style="font-size:12px;">${esc(n.body)}</div></div>`)
+        .join('')
+    : `<div class="muted">No payment alerts yet.</div>`;
+}
+
+function openPaymentModal(checkout) {
+  activeCheckout = checkout;
+  $('pay-title').textContent = `Pay ${checkout.proName || 'Worker'}`;
+  $('pay-amount').textContent = `₹${checkout.amountInr}`;
+  $('pay-upi-masked').textContent = `${checkout.title} · UPI: ${checkout.upiMasked || 'ho***@upi'}`;
+  $('pay-upi-link').href = checkout.upiLink || '#';
+  $('pay-qr-svg').innerHTML = buildDemoQrSvg(checkout.upiLink || `${checkout.taskId}-${checkout.amountInr}`);
+  $('pay-error').classList.add('hidden');
+  $('pay-modal').classList.remove('hidden');
 }
 
 function renderDispatchResult(result, committed = false) {
@@ -372,10 +493,12 @@ function renderScheduleTab() {
               ${s.arrivalOtp ? `<span class="meta-pill" style="color:#6ee7b7;">OTP ${esc(s.arrivalOtp)}</span>` : ''}
             </div>
           </div>
-          <div style="display:flex;gap:6px;flex-shrink:0;">
-            <button type="button" class="btn btn-ghost btn-sm" data-toggle-task="${esc(s.taskId)}" data-next-status="${s.status === 'completed' ? 'scheduled' : 'completed'}">
-              ${s.status === 'completed' ? 'Reopen' : 'Done'}
-            </button>
+          <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;">
+            ${s.proId && s.status === 'scheduled' && !s.arrivalVerified ? `<button type="button" class="btn btn-ghost btn-sm" data-verify-arrival="${esc(s.taskId)}">Start (Arrival OTP)</button>` : ''}
+            ${s.proId && (s.status === 'in_progress' || (s.status === 'scheduled' && s.arrivalVerified)) ? `<button type="button" class="btn btn-ghost btn-sm" data-req-complete="${esc(s.taskId)}">Finish (Send OTP)</button>` : ''}
+            ${s.completionOtp && !s.completionVerified ? `<button type="button" class="btn btn-primary btn-sm" data-verify-complete="${esc(s.taskId)}">Enter Completion OTP</button>` : ''}
+            ${s.status === 'awaiting_payment' && s.paymentStatus !== 'paid' ? `<button type="button" class="btn btn-primary btn-sm" data-open-pay="${esc(s.taskId)}" data-pay-amt="${s.estimatedCostInr || 299}" data-pay-title="${esc(s.title)}" data-pay-pro="${esc(s.proName || 'Worker')}">Pay ₹${s.estimatedCostInr || 299}</button>` : ''}
+            ${s.paymentStatus === 'paid' && s.receiptId ? `<span class="badge badge-ok">Paid · ${esc(s.receiptId)}</span>` : ''}
             <button type="button" class="btn btn-ghost btn-sm" data-delete-task="${esc(s.taskId)}">✕</button>
           </div>
         </div>
@@ -789,6 +912,137 @@ document.body.addEventListener('click', async (e) => {
   } else if (target.dataset.deleteBlk) {
     const data = await api(`/api/blackouts/${encodeURIComponent(target.dataset.deleteBlk)}`, { method: 'DELETE' });
     appState = data.state; renderAll();
+  } else if (target.dataset.verifyArrival) {
+    const taskId = target.dataset.verifyArrival;
+    const task = appState.schedule.find((x) => x.taskId === taskId);
+    const otp = prompt(`Enter the 4-digit Arrival OTP for "${task?.title || 'this visit'}" (demo hint: ${task?.arrivalOtp || 'check booking card'}):`);
+    if (!otp) return;
+    try {
+      const data = await api(`/api/schedule/${encodeURIComponent(taskId)}/verify-arrival`, {
+        method: 'POST', body: JSON.stringify({ otp }),
+      });
+      appState = data.state; renderAll();
+      if (activeWorkerPortal) renderWorkerPortal((await api('/api/worker/me')).portal);
+    } catch (err) { alert(err.message); }
+  } else if (target.dataset.reqComplete) {
+    const taskId = target.dataset.reqComplete;
+    const data = await api(`/api/schedule/${encodeURIComponent(taskId)}/request-completion`, { method: 'POST' });
+    appState = data.state; renderAll();
+    if (activeWorkerPortal) renderWorkerPortal((await api('/api/worker/me')).portal);
+    alert('Completion OTP sent to the Customer Notification Bell! Click the bell icon in the top-right header to view it.');
+  } else if (target.dataset.verifyComplete) {
+    const taskId = target.dataset.verifyComplete;
+    const otp = prompt('Check your Notification Bell (top-right) and enter the 4-digit Completion OTP to unlock payment:');
+    if (!otp) return;
+    try {
+      const data = await api(`/api/schedule/${encodeURIComponent(taskId)}/verify-completion`, {
+        method: 'POST', body: JSON.stringify({ otp }),
+      });
+      appState = data.state; renderAll();
+      openPaymentModal(data.checkout);
+    } catch (err) { alert(err.message); }
+  } else if (target.dataset.openPay) {
+    openPaymentModal({
+      taskId: target.dataset.openPay,
+      title: target.dataset.payTitle,
+      proName: target.dataset.payPro,
+      amountInr: Number(target.dataset.payAmt || 299),
+      upiMasked: 'Verified Worker UPI',
+      upiLink: `upi://pay?pa=homeops-demo@upi&pn=${encodeURIComponent(target.dataset.payPro || 'Worker')}&am=${target.dataset.payAmt || 299}&cu=INR`,
+    });
+  } else if (target.dataset.workerQr) {
+    openPaymentModal({
+      taskId: target.dataset.workerQr,
+      title: target.dataset.qrTitle,
+      proName: activeWorkerPortal?.pro?.name || 'Worker',
+      amountInr: Number(target.dataset.qrAmt || 299),
+      upiMasked: activeWorkerPortal?.account?.upiMasked || 'ho***@upi',
+      upiLink: `${activeWorkerPortal?.account?.upiDeepLinkBase || 'upi://pay?pa=homeops-demo@upi&cu=INR'}&am=${target.dataset.qrAmt || 299}`,
+    });
+  } else if (target.dataset.payMethod && activeCheckout) {
+    try {
+      const data = await api(`/api/schedule/${encodeURIComponent(activeCheckout.taskId)}/pay`, {
+        method: 'POST', body: JSON.stringify({ method: target.dataset.payMethod }),
+      });
+      appState = data.state;
+      $('pay-modal').classList.add('hidden');
+      renderAll();
+      if (activeWorkerPortal) {
+        const me = await api('/api/worker/me').catch(() => null);
+        if (me?.portal) renderWorkerPortal(me.portal);
+      }
+      alert(`Payment Successful! Receipt: ${data.payment.receiptId} · Paid ₹${data.payment.grossAmountInr} (Worker net ₹${data.payment.workerNetInr}).`);
+    } catch (err) {
+      $('pay-error').textContent = err.message;
+      $('pay-error').classList.remove('hidden');
+    }
+  }
+});
+
+// Notification Bell Modal
+$('btn-notifications').addEventListener('click', async () => {
+  const notifs = appState?.notifications || [];
+  $('notif-list').innerHTML = notifs.length
+    ? notifs
+        .map((n) => `
+          <div class="task-card" style="${n.otpCode ? 'border-color:rgba(16,185,129,0.5);' : ''}">
+            <div style="font-weight:650;">${esc(n.title)} ${n.otpCode ? `<span class="badge badge-ok" style="font-family:var(--mono);font-size:12px;">OTP: ${esc(n.otpCode)}</span>` : ''}</div>
+            <div class="muted" style="font-size:12px;margin-top:3px;">${esc(n.body)}</div>
+          </div>`)
+        .join('')
+    : `<div class="muted">No notifications yet.</div>`;
+  $('notif-modal').classList.remove('hidden');
+  try {
+    const data = await api('/api/notifications/read', { method: 'POST' });
+    appState = data.state;
+    renderNotificationsBadge();
+  } catch { /* ignore */ }
+});
+$('btn-close-notif').addEventListener('click', () => $('notif-modal').classList.add('hidden'));
+$('btn-close-pay').addEventListener('click', () => $('pay-modal').classList.add('hidden'));
+
+// Worker Portal Auth & Encrypted Payout Form
+$('worker-login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('wl-error').classList.add('hidden');
+  try {
+    const data = await api('/api/worker/login', {
+      method: 'POST',
+      body: JSON.stringify({ proId: $('wl-pro-id').value, password: $('wl-password').value }),
+    });
+    renderWorkerPortal(data.portal);
+  } catch (err) {
+    $('wl-error').textContent = err.message;
+    $('wl-error').classList.remove('hidden');
+  }
+});
+
+$('btn-worker-logout').addEventListener('click', async () => {
+  await api('/api/worker/logout', { method: 'POST' });
+  renderWorkerPortal(null);
+});
+
+$('wd-payout-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('wd-payout-msg').classList.add('hidden');
+  try {
+    const data = await api('/api/worker/payout', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        accountHolder: $('wp-holder').value.trim(),
+        accountNumber: $('wp-acct').value.trim(),
+        ifsc: $('wp-ifsc').value.trim(),
+        upiId: $('wp-upi').value.trim(),
+      }),
+    });
+    $('wp-acct').value = '';
+    $('wp-ifsc').value = '';
+    $('wp-upi').value = '';
+    renderWorkerPortal(data.portal);
+    $('wd-payout-msg').textContent = 'Encrypted with AES-256-GCM and saved securely!';
+    $('wd-payout-msg').classList.remove('hidden');
+  } catch (err) {
+    alert(err.message);
   }
 });
 
