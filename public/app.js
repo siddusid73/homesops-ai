@@ -182,7 +182,7 @@ function updateEnginePill() {
     txt.textContent = 'Built-in Local Mode';
   } else if (llmConfig.provider === 'gemini') {
     dot.className = 'dot dot-live';
-    txt.textContent = `Gemini · ${llmConfig.model || 'gemini-2.5-flash'}`;
+    txt.textContent = `Gemini · ${llmConfig.model || 'gemini-3.5-flash-lite'}`;
   } else {
     dot.className = 'dot dot-live';
     txt.textContent = `OpenAI-compat · ${llmConfig.model || 'gpt-4o-mini'}`;
@@ -1388,7 +1388,7 @@ function syncSettingsUI() {
   const p = $('cfg-provider').value;
   $('cfg-live-fields').classList.toggle('hidden', p === 'local');
   $('cfg-baseurl-wrap').classList.toggle('hidden', p !== 'openai');
-  if (p === 'gemini' && !$('cfg-model').value) $('cfg-model').value = 'gemini-2.5-flash';
+  if (p === 'gemini' && !$('cfg-model').value) $('cfg-model').value = 'gemini-3.5-flash-lite';
   if (p === 'openai' && !$('cfg-baseurl').value) $('cfg-baseurl').value = 'https://api.openai.com/v1';
 }
 $('cfg-provider').addEventListener('change', syncSettingsUI);

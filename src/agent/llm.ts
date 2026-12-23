@@ -11,7 +11,7 @@ export function resolveEnvLLMConfig(): LLMConfig {
     return {
       provider: 'gemini',
       apiKey: process.env.GEMINI_API_KEY,
-      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
     };
   }
   if (providerRaw === 'openai' && process.env.OPENAI_API_KEY) {
@@ -47,7 +47,7 @@ export async function generateJSONWithLLM(
 
   try {
     if (cfg.provider === 'gemini') {
-      const model = cfg.model || 'gemini-2.5-flash';
+      const model = cfg.model || 'gemini-3.5-flash-lite';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey ?? '')}`;
       const res = await fetch(url, {
         method: 'POST',
